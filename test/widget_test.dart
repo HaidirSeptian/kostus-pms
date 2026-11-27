@@ -4,11 +4,20 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:kostus/core/constants/app_env.dart';
+import 'package:kostus/core/theme/app_theme.dart';
 import 'package:kostus/core/utils/currency_formatter.dart';
 import 'package:kostus/core/utils/date_helper.dart';
 import 'package:kostus/core/utils/whatsapp_helper.dart';
+import 'package:kostus/features/auth/auth_gate.dart';
+import 'package:kostus/features/auth/auth_screen.dart';
+import 'package:kostus/features/auth/owner_onboarding_screen.dart';
+import 'package:kostus/features/auth/splash_screen.dart';
+import 'package:kostus/features/auth/tenant_claim_code_screen.dart';
+import 'package:kostus/features/owner_dashboard/owner_main_shell.dart';
+import 'package:kostus/features/tenant_portal/tenant_main_shell.dart';
 import 'package:kostus/main.dart';
 import 'package:kostus/shared/models/models.dart';
+import 'package:kostus/shared/providers/auth_provider.dart';
 import 'package:kostus/shared/widgets/widgets.dart';
 
 void main() {
@@ -90,45 +99,216 @@ void main() {
     });
   });
 
-  testWidgets('KostUsApp menampilkan panduan konfigurasi & widget reusable bebas error',
-      (tester) async {
-    await tester.pumpWidget(
-      ProviderScope(
-        child: KostUsApp(startupIssue: AppEnv.configurationHint),
+  group('Widget Reusable & Autentikasi (Tahap 1 & 2)', () {
+    final now = DateTime(2026, 11, 28);
+    final ownerProfile = UserProfile(
+      id: 'owner-1',
+      role: UserRole.owner,
+      fullName: 'Ibu Sari',
+      phone: '081234567890',
+      createdAt: now,
+      updatedAt: now,
+    );
+    final tenantProfile = UserProfile(
+      id: 'tenant-1',
+      role: UserRole.tenant,
+      fullName: 'Andi Pratama',
+      phone: '081298765432',
+      createdAt: now,
+      updatedAt: now,
+    );
+    final kostProfile = KostProfile(
+      id: 'kost-1',
+      ownerUserId: 'owner-1',
+      name: 'Kost Harmoni',
+      address: 'Jl. Melati No. 10',
+      ownerName: 'Ibu Sari',
+      whatsappNumber: '081234567890',
+      createdAt: now,
+      updatedAt: now,
+    );
+    final tenancy = TenantModel(
+      id: 'tenancy-1',
+      kostId: 'kost-1',
+      roomId: 'room-1',
+      authUserId: 'tenant-1',
+      fullName: 'Andi Pratama',
+      phone: '081298765432',
+      inviteCode: 'KST-A4B9C2',
+      checkInDate: now,
+      createdAt: now,
+      updatedAt: now,
+      room: RoomModel(
+        id: 'room-1',
+        kostId: 'kost-1',
+        roomNumber: '101',
+        createdAt: now,
+        updatedAt: now,
       ),
     );
-    await tester.pump();
 
-    expect(find.text('Koneksi Cloud KostUs'), findsOneWidget);
+    testWidgets('KostUsApp menampilkan panduan konfigurasi & widget reusable',
+        (tester) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          child: KostUsApp(startupIssue: AppEnv.configurationHint),
+        ),
+      );
+      await tester.pump();
 
-    await tester.pumpWidget(
-      ProviderScope(
-        child: MaterialApp(
-          home: Scaffold(
-            body: Column(
-              children: [
-                StatusBadge.invoice(InvoiceStatus.paid),
-                const KpiSummaryCard(
-                  title: 'Okupansi',
-                  value: '80%',
-                  subtitle: '8 dari 10 kamar',
-                  icon: Icons.meeting_room_rounded,
-                  progress: 0.8,
-                ),
-                const SizedBox(
-                  height: 120,
-                  child: PrivateImagePreview(path: null),
-                ),
-              ],
+      expect(find.text('Koneksi Cloud KostUs'), findsOneWidget);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            theme: AppTheme.light,
+            home: Scaffold(
+              body: Column(
+                children: [
+                  StatusBadge.invoice(InvoiceStatus.paid),
+                  const KpiSummaryCard(
+                    title: 'Okupansi',
+                    value: '80%',
+                    subtitle: '8 dari 10 kamar',
+                    icon: Icons.meeting_room_rounded,
+                    progress: 0.8,
+                  ),
+                  const SizedBox(
+                    height: 120,
+                    child: PrivateImagePreview(path: null),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
-      ),
-    );
-    await tester.pump();
+      );
+      await tester.pump();
 
-    expect(find.text('Lunas'), findsOneWidget);
-    expect(find.text('80%'), findsOneWidget);
-    expect(find.text('Belum ada foto'), findsOneWidget);
+      expect(find.text('Lunas'), findsOneWidget);
+      expect(find.text('80%'), findsOneWidget);
+      expect(find.text('Belum ada foto'), findsOneWidget);
+    });
+
+    testWidgets('SplashScreen tampil dengan merek KostUs', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          home: const SplashScreen(),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.text('KostUs'), findsOneWidget);
+      expect(find.text('Manajemen Kost Modern'), findsOneWidget);
+    });
+
+    testWidgets('AuthGate mengarahkan ke AuthScreen, Onboarding, Claim Code, & MainShells',
+        (tester) async {
+      // 1. Belum login -> AuthScreen
+      await tester.pumpWidget(
+        ProviderScope(
+          key: const ValueKey('route-unauthenticated'),
+          overrides: [
+            authContextProvider.overrideWith(
+              (ref) async => const AuthContextState.unauthenticated(),
+            ),
+          ],
+          child: MaterialApp(theme: AppTheme.light, home: const AuthGate()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(AuthScreen), findsOneWidget);
+      expect(find.text('Masuk ke KostUs'), findsOneWidget);
+
+      // Beralih ke tab Daftar Akun & cek 2 pilihan peran
+      await tester.tap(find.text('Daftar Akun'));
+      await tester.pumpAndSettle();
+      expect(find.text('Daftar sebagai Pemilik Kost'), findsWidgets);
+      expect(find.text('Daftar sebagai Penghuni Kost'), findsOneWidget);
+
+      // 2. Owner belum punya kost -> OwnerOnboardingScreen
+      await tester.pumpWidget(
+        ProviderScope(
+          key: const ValueKey('route-owner-onboarding'),
+          overrides: [
+            authContextProvider.overrideWith(
+              (ref) async => AuthContextState(
+                destination: AuthDestination.ownerNeedsOnboarding,
+                profile: ownerProfile,
+              ),
+            ),
+          ],
+          child: MaterialApp(theme: AppTheme.light, home: const AuthGate()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(OwnerOnboardingScreen), findsOneWidget);
+      expect(find.text('Langkah 1 dari 2'), findsOneWidget);
+
+      // 3. Owner sudah punya kost -> OwnerMainShell (5 tab)
+      await tester.pumpWidget(
+        ProviderScope(
+          key: const ValueKey('route-owner-shell'),
+          overrides: [
+            authContextProvider.overrideWith(
+              (ref) async => AuthContextState(
+                destination: AuthDestination.ownerReady,
+                profile: ownerProfile,
+                kostProfile: kostProfile,
+              ),
+            ),
+          ],
+          child: MaterialApp(theme: AppTheme.light, home: const AuthGate()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(OwnerMainShell), findsOneWidget);
+      for (final label in ['Beranda', 'Kamar', 'Tagihan', 'Keluhan', 'Pengaturan']) {
+        expect(find.text(label), findsOneWidget);
+      }
+
+      // 4. Tenant belum klaim kode -> TenantClaimCodeScreen
+      await tester.pumpWidget(
+        ProviderScope(
+          key: const ValueKey('route-tenant-claim'),
+          overrides: [
+            authContextProvider.overrideWith(
+              (ref) async => AuthContextState(
+                destination: AuthDestination.tenantNeedsClaimCode,
+                profile: tenantProfile,
+              ),
+            ),
+          ],
+          child: MaterialApp(theme: AppTheme.light, home: const AuthGate()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(TenantClaimCodeScreen), findsOneWidget);
+      expect(find.text('Hubungkan ke Kamar Saya'), findsOneWidget);
+
+      // 5. Tenant aktif -> TenantMainShell (5 tab)
+      await tester.pumpWidget(
+        ProviderScope(
+          key: const ValueKey('route-tenant-shell'),
+          overrides: [
+            authContextProvider.overrideWith(
+              (ref) async => AuthContextState(
+                destination: AuthDestination.tenantReady,
+                profile: tenantProfile,
+                kostProfile: kostProfile,
+                activeTenancy: tenancy,
+              ),
+            ),
+          ],
+          child: MaterialApp(theme: AppTheme.light, home: const AuthGate()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(TenantMainShell), findsOneWidget);
+      for (final label in ['Beranda', 'Tagihan', 'Kamar', 'Keluhan', 'Profil']) {
+        expect(find.text(label), findsOneWidget);
+      }
+    });
   });
 }
