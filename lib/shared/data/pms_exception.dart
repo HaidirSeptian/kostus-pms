@@ -1,0 +1,199 @@
+import 'dart:async';
+
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+/// Exception tunggal untuk seluruh lapisan data KostUs dengan pesan ramah
+/// berbahasa Indonesia yang siap ditampilkan ke pengguna.
+class PmsException implements Exception {
+  const PmsException(this.message, {this.code, this.cause});
+
+  /// Pesan ramah pengguna (Bahasa Indonesia).
+  final String message;
+
+  /// Kode error teknis (mis. kode PostgreSQL `23505`, HTTP `413`).
+  final String? code;
+
+  /// Exception asli untuk keperluan logging.
+  final Object? cause;
+
+  @override
+  String toString() => message;
+}
+
+/// Pemeta exception teknis (Postgrest, Storage, Auth, jaringan) menjadi
+/// [PmsException] dengan pesan Bahasa Indonesia.
+abstract final class PmsErrorMapper {
+  static PmsException map(Object error) {
+    if (error is PmsException) return error;
+    if (error is PostgrestException) return fromPostgrest(error);
+    if (error is StorageException) return fromStorage(error);
+    if (error is AuthException) return fromAuth(error);
+    if (error is TimeoutException) {
+      return PmsException(
+        'Koneksi ke server terlalu lama. Periksa jaringan internet Anda lalu coba lagi.',
+        code: 'timeout',
+        cause: error,
+      );
+    }
+    if (_isNetworkError(error)) {
+      return PmsException(
+        'Tidak dapat terhubung ke server. Periksa koneksi internet Anda.',
+        code: 'network',
+        cause: error,
+      );
+    }
+    if (error is FormatException) {
+      return PmsException(
+        'Format data dari server tidak sesuai. Silakan coba lagi.',
+        code: 'format',
+        cause: error,
+      );
+    }
+    return PmsException(
+      'Terjadi kesalahan tak terduga. Silakan coba lagi.',
+      cause: error,
+    );
+  }
+
+  static bool _isNetworkError(Object error) {
+    final text = '${error.runtimeType} $error'.toLowerCase();
+    return text.contains('socketexception') ||
+        text.contains('clientexception') ||
+        text.contains('failed host lookup') ||
+        text.contains('connection refused') ||
+        text.contains('connection closed') ||
+        text.contains('network is unreachable') ||
+        text.contains('xmlhttprequest error') ||
+        text.contains('failed to fetch');
+  }
+
+  /// Mapping kode error PostgreSQL / PostgREST.
+  static PmsException fromPostgrest(PostgrestException e) {
+    final code = e.code ?? '';
+    final message = e.message;
+    final detail = '${e.details ?? ''} ${e.hint ?? ''} $message'.toLowerCase();
+
+    String friendly;
+    switch (code) {
+      // RAISE EXCEPTION dari fungsi RPC — pesannya sudah berbahasa Indonesia.
+      case 'P0001':
+        friendly = message;
+      case '23505':
+        if (detail.contains('room_number')) {
+          friendly = 'Nomor kamar tersebut sudah digunakan di kost ini.';
+        } else if (detail.contains('invite_code')) {
+          friendly = 'Kode akses bentrok. Silakan ulangi proses.';
+        } else if (detail.contains('invoice_number')) {
+          friendly = 'Nomor tagihan sudah digunakan. Silakan coba lagi.';
+        } else {
+          friendly = 'Data yang sama sudah terdaftar.';
+        }
+      case '23503':
+        friendly =
+            'Data ini masih terhubung dengan data lain sehingga tidak dapat diproses.';
+      case '23502':
+        friendly = 'Ada kolom wajib yang belum diisi.';
+      case '23514':
+        friendly = _checkViolationMessage(detail);
+      case '22P02':
+      case '22007':
+      case '22008':
+        friendly = 'Format data tidak valid. Periksa kembali isian Anda.';
+      case '22003':
+        friendly = 'Nominal terlalu besar untuk disimpan.';
+      case '42501':
+        friendly =
+            'Akses ditolak. Anda tidak memiliki izin untuk melakukan tindakan ini.';
+      case '42P01':
+      case '42703':
+        friendly =
+            'Struktur database belum sesuai. Pastikan migrasi SQL KostUs sudah dijalankan.';
+      case '42883':
+      case 'PGRST202':
+        friendly =
+            'Fungsi server belum tersedia. Pastikan migrasi SQL KostUs sudah dijalankan.';
+      case 'PGRST116':
+        friendly = 'Data tidak ditemukan atau Anda tidak memiliki akses.';
+      case 'PGRST301':
+      case 'PGRST302':
+        friendly = 'Sesi Anda telah berakhir. Silakan masuk kembali.';
+      case '40001':
+      case '40P01':
+        friendly = 'Server sedang sibuk memproses data yang sama. Silakan coba lagi.';
+      default:
+        if (detail.contains('row-level security')) {
+          friendly =
+              'Akses ditolak. Anda tidak memiliki izin untuk mengubah data ini.';
+        } else if (detail.contains('jwt')) {
+          friendly = 'Sesi Anda telah berakhir. Silakan masuk kembali.';
+        } else {
+          friendly =
+              'Terjadi kesalahan pada server${code.isEmpty ? '' : ' (kode $code)'}. '
+              'Silakan coba lagi.';
+        }
+    }
+    return PmsException(friendly, code: code, cause: e);
+  }
+
+  static String _checkViolationMessage(String detail) {
+    if (detail.contains('billing_day')) {
+      return 'Tanggal jatuh tempo harus antara 1 sampai 28.';
+    }
+    if (detail.contains('occupants_count')) {
+      return 'Jumlah penghuni per kamar maksimal 2 orang.';
+    }
+    if (detail.contains('amount') || detail.contains('fee') || detail.contains('price')) {
+      return 'Nominal tidak valid. Pastikan nominal tidak bernilai negatif.';
+    }
+    if (detail.contains('status')) return 'Status yang dipilih tidak valid.';
+    return 'Nilai yang dimasukkan tidak memenuhi aturan. Periksa kembali isian Anda.';
+  }
+
+  /// Mapping error Supabase Storage.
+  static PmsException fromStorage(StorageException e) {
+    final status = e.statusCode ?? '';
+    final text = '${e.message} ${e.error ?? ''}'.toLowerCase();
+    String friendly;
+    if (status == '413' || text.contains('too large') || text.contains('size')) {
+      friendly = 'Ukuran file terlalu besar. Maksimal 5 MB per file.';
+    } else if (text.contains('mime') || text.contains('invalid_mime_type') || status == '415') {
+      friendly = 'Format file tidak didukung. Gunakan JPG, PNG, WEBP, atau PDF.';
+    } else if (status == '403' ||
+        status == '401' ||
+        text.contains('row-level security') ||
+        text.contains('unauthorized')) {
+      friendly = 'Akses penyimpanan ditolak. Anda tidak memiliki izin untuk file ini.';
+    } else if (status == '404' || text.contains('not found')) {
+      friendly = 'File tidak ditemukan di penyimpanan.';
+    } else if (status == '409' || text.contains('already exists')) {
+      friendly = 'File dengan nama yang sama sudah ada. Silakan coba lagi.';
+    } else {
+      friendly = 'Gagal memproses file. Silakan coba lagi.';
+    }
+    return PmsException(friendly, code: status.isEmpty ? null : status, cause: e);
+  }
+
+  /// Mapping error Supabase Auth.
+  static PmsException fromAuth(AuthException e) {
+    final text = '${e.code ?? ''} ${e.message}'.toLowerCase();
+    String friendly;
+    if (text.contains('invalid login') || text.contains('invalid_credentials')) {
+      friendly = 'Email atau kata sandi salah.';
+    } else if (text.contains('email not confirmed') || text.contains('email_not_confirmed')) {
+      friendly = 'Email belum dikonfirmasi. Silakan cek kotak masuk email Anda.';
+    } else if (text.contains('already registered') || text.contains('user_already_exists')) {
+      friendly = 'Email sudah terdaftar. Silakan masuk atau gunakan email lain.';
+    } else if (text.contains('password') && text.contains('6')) {
+      friendly = 'Kata sandi minimal 6 karakter.';
+    } else if (text.contains('weak_password')) {
+      friendly = 'Kata sandi terlalu lemah. Gunakan kombinasi huruf dan angka.';
+    } else if (text.contains('rate limit') || text.contains('over_email_send_rate_limit')) {
+      friendly = 'Terlalu banyak percobaan. Silakan tunggu beberapa saat.';
+    } else if (text.contains('jwt') || text.contains('session')) {
+      friendly = 'Sesi Anda telah berakhir. Silakan masuk kembali.';
+    } else {
+      friendly = 'Autentikasi gagal. Silakan coba lagi.';
+    }
+    return PmsException(friendly, code: e.code ?? e.statusCode, cause: e);
+  }
+}
