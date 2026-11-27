@@ -6,6 +6,8 @@ import '../../shared/data/pms_exception.dart';
 import '../../shared/providers/auth_provider.dart';
 import '../../shared/widgets/empty_state_view.dart';
 import '../../shared/widgets/status_badge.dart';
+import '../room_management/rooms_and_tenants_hub_screen.dart';
+import 'owner_dashboard_screen.dart';
 
 /// Indeks tab aktif pada [OwnerMainShell] (memudahkan navigasi dari pintasan
 /// cepat di Dashboard).
@@ -51,24 +53,8 @@ class OwnerMainShell extends ConsumerWidget {
     final profile = ref.watch(currentUserProfileProvider);
 
     final pages = <Widget>[
-      _OwnerSectionPlaceholder(
-        title: kost?.name ?? 'Beranda Pemilik',
-        subtitle: profile?.fullName.isNotEmpty == true
-            ? 'Pemilik: ${profile!.fullName}'
-            : 'Dashboard Eksekutif KostUs',
-        icon: Icons.dashboard_rounded,
-        description:
-            'Ringkasan okupansi, grafik arus kas, dan tindakan mendesak '
-            'akan dimuat langsung dari database pada modul Dashboard.',
-      ),
-      const _OwnerSectionPlaceholder(
-        title: 'Manajemen Kamar',
-        subtitle: 'Grid kamar per lantai & fasilitas',
-        icon: Icons.meeting_room_rounded,
-        description:
-            'Kelola seluruh kamar, tarif, foto kamar, serta check-in & '
-            'check-out penghuni pada modul Manajemen Kamar.',
-      ),
+      const OwnerDashboardScreen(),
+      const RoomsAndTenantsHubScreen(),
       const _OwnerSectionPlaceholder(
         title: 'Tagihan & Keuangan',
         subtitle: 'Tagihan massal, verifikasi bukti & laba rugi',

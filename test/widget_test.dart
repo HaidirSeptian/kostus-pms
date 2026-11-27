@@ -13,11 +13,18 @@ import 'package:kostus/features/auth/auth_screen.dart';
 import 'package:kostus/features/auth/owner_onboarding_screen.dart';
 import 'package:kostus/features/auth/splash_screen.dart';
 import 'package:kostus/features/auth/tenant_claim_code_screen.dart';
+import 'package:kostus/features/owner_dashboard/owner_dashboard_screen.dart';
 import 'package:kostus/features/owner_dashboard/owner_main_shell.dart';
+import 'package:kostus/features/room_management/room_form_screen.dart';
+import 'package:kostus/features/room_management/room_list_view.dart';
+import 'package:kostus/features/tenant_management/tenant_check_in_screen.dart';
+import 'package:kostus/features/tenant_management/tenant_detail_screen.dart';
+import 'package:kostus/features/tenant_management/tenant_list_view.dart';
 import 'package:kostus/features/tenant_portal/tenant_main_shell.dart';
 import 'package:kostus/main.dart';
 import 'package:kostus/shared/models/models.dart';
 import 'package:kostus/shared/providers/auth_provider.dart';
+import 'package:kostus/shared/providers/owner_providers.dart';
 import 'package:kostus/shared/widgets/widgets.dart';
 
 void main() {
@@ -63,7 +70,7 @@ void main() {
     });
   });
 
-  group('Model 8 Tabel SQL (Tahap 1)', () {
+  group('Model 8 Tabel SQL & Metrik Dashboard (Tahap 1 & 3)', () {
     test('InvoiceModel menghitung total & mengecualikan kolom GENERATED saat tulis', () {
       final invoice = InvoiceModel.fromJson({
         'id': 'inv-1',
@@ -97,9 +104,111 @@ void main() {
       final updated = invoice.copyWith(lateFee: 50000, rejectionNote: null);
       expect(updated.totalAmount, 1850000);
     });
+
+    test('OwnerDashboardMetrics menghitung okupansi, arus kas & tindakan mendesak', () {
+      final anchor = DateTime(2026, 11, 28);
+      final rooms = [
+        RoomModel(
+          id: 'r1',
+          kostId: 'k1',
+          roomNumber: '101',
+          status: RoomStatus.occupied,
+          priceMonthly: 1500000,
+          createdAt: anchor,
+          updatedAt: anchor,
+        ),
+        RoomModel(
+          id: 'r2',
+          kostId: 'k1',
+          roomNumber: '102',
+          status: RoomStatus.available,
+          priceMonthly: 1500000,
+          createdAt: anchor,
+          updatedAt: anchor,
+        ),
+      ];
+      final invoices = [
+        InvoiceModel(
+          id: 'i1',
+          kostId: 'k1',
+          tenantId: 't1',
+          roomId: 'r1',
+          invoiceNumber: 'INV-1',
+          periodLabel: 'November 2026',
+          billingYear: 2026,
+          billingMonth: 11,
+          rentAmount: 1500000,
+          paidAmount: 1500000,
+          dueDate: DateTime(2026, 11, 5),
+          status: InvoiceStatus.paid,
+          paidAt: DateTime(2026, 11, 4),
+          createdAt: anchor,
+          updatedAt: anchor,
+        ),
+        InvoiceModel(
+          id: 'i2',
+          kostId: 'k1',
+          tenantId: 't2',
+          roomId: 'r2',
+          invoiceNumber: 'INV-2',
+          periodLabel: 'November 2026',
+          billingYear: 2026,
+          billingMonth: 11,
+          rentAmount: 1200000,
+          lateFee: 50000,
+          paidAmount: 0,
+          dueDate: DateTime(2026, 11, 10),
+          status: InvoiceStatus.overdue,
+          createdAt: anchor,
+          updatedAt: anchor,
+        ),
+      ];
+      final expenses = [
+        ExpenseModel(
+          id: 'e1',
+          kostId: 'k1',
+          category: ExpenseCategory.electricity,
+          title: 'Token Listrik Umum',
+          amount: 400000,
+          expenseDate: DateTime(2026, 11, 12),
+          createdAt: anchor,
+        ),
+      ];
+      final tickets = [
+        MaintenanceTicket(
+          id: 'tk1',
+          kostId: 'k1',
+          tenantId: 't1',
+          roomId: 'r1',
+          title: 'AC tidak dingin',
+          description: 'Sudah 2 hari kurang dingin',
+          priority: TicketPriority.high,
+          status: TicketStatus.pending,
+          createdAt: anchor,
+          updatedAt: anchor,
+        ),
+      ];
+
+      final metrics = OwnerDashboardMetrics.compute(
+        rooms: rooms,
+        invoices: invoices,
+        expenses: expenses,
+        tickets: tickets,
+        now: anchor,
+      );
+
+      expect(metrics.occupancyPercent, 50);
+      expect(metrics.monthlyPaidIncome, 1500000);
+      expect(metrics.totalOutstandingAmount, 1250000);
+      expect(metrics.overdueCount, 1);
+      expect(metrics.pendingTickets.length, 1);
+      expect(metrics.cashflow6Months.length, 6);
+      expect(metrics.cashflow6Months.last.income, 1500000);
+      expect(metrics.cashflow6Months.last.expense, 400000);
+    });
   });
 
-  group('Widget Reusable & Autentikasi (Tahap 1 & 2)', () {
+  group('Widget Reusable, Autentikasi & Modul Operasional Pemilik (Tahap 1–3)', () {
     final now = DateTime(2026, 11, 28);
     final ownerProfile = UserProfile(
       id: 'owner-1',
@@ -127,6 +236,34 @@ void main() {
       createdAt: now,
       updatedAt: now,
     );
+    final sampleRoomOccupied = RoomModel(
+      id: 'room-1',
+      kostId: 'kost-1',
+      roomNumber: '101',
+      floor: 'Lantai 1',
+      typeName: 'Deluxe',
+      sizeSqm: 12,
+      facilities: const ['AC', 'KM Dalam', 'WiFi', 'Kasur', 'Lemari'],
+      priceMonthly: 1500000,
+      status: RoomStatus.occupied,
+      createdAt: now,
+      updatedAt: now,
+    );
+    final sampleRoomAvailable = RoomModel(
+      id: 'room-2',
+      kostId: 'kost-1',
+      roomNumber: '201',
+      floor: 'Lantai 2',
+      typeName: 'Standar',
+      sizeSqm: 9,
+      facilities: const ['Kasur', 'WiFi'],
+      priceMonthly: 1100000,
+      allowTwoPeople: true,
+      extraPersonFee: 250000,
+      status: RoomStatus.available,
+      createdAt: now,
+      updatedAt: now,
+    );
     final tenancy = TenantModel(
       id: 'tenancy-1',
       kostId: 'kost-1',
@@ -138,14 +275,33 @@ void main() {
       checkInDate: now,
       createdAt: now,
       updatedAt: now,
-      room: RoomModel(
-        id: 'room-1',
-        kostId: 'kost-1',
-        roomNumber: '101',
-        createdAt: now,
-        updatedAt: now,
-      ),
+      room: sampleRoomOccupied,
     );
+
+    List<Override> ownerDataOverrides({
+      List<RoomModel>? rooms,
+      List<TenantModel>? activeTenants,
+    }) =>
+        [
+          authContextProvider.overrideWith(
+            (ref) async => AuthContextState(
+              destination: AuthDestination.ownerReady,
+              profile: ownerProfile,
+              kostProfile: kostProfile,
+            ),
+          ),
+          ownerRoomsProvider.overrideWith(
+            (ref) async => rooms ?? [sampleRoomOccupied, sampleRoomAvailable],
+          ),
+          ownerActiveTenantsProvider.overrideWith(
+            (ref) async => activeTenants ?? [tenancy],
+          ),
+          ownerHistoryTenantsProvider.overrideWith((ref) async => const []),
+          ownerInvoicesProvider.overrideWith((ref) async => const []),
+          ownerExpensesProvider.overrideWith((ref) async => const []),
+          ownerTicketsProvider.overrideWith((ref) async => const []),
+          tenantInvoicesProvider(tenancy.id).overrideWith((ref) async => const []),
+        ];
 
     testWidgets('KostUsApp menampilkan panduan konfigurasi & widget reusable',
         (tester) async {
@@ -203,7 +359,7 @@ void main() {
       expect(find.text('Manajemen Kost Modern'), findsOneWidget);
     });
 
-    testWidgets('AuthGate mengarahkan ke AuthScreen, Onboarding, Claim Code, & MainShells',
+    testWidgets('AuthGate mengarahkan ke seluruh rute dengan tepat',
         (tester) async {
       // 1. Belum login -> AuthScreen
       await tester.pumpWidget(
@@ -221,7 +377,6 @@ void main() {
       expect(find.byType(AuthScreen), findsOneWidget);
       expect(find.text('Masuk ke KostUs'), findsOneWidget);
 
-      // Beralih ke tab Daftar Akun & cek 2 pilihan peran
       await tester.tap(find.text('Daftar Akun'));
       await tester.pumpAndSettle();
       expect(find.text('Daftar sebagai Pemilik Kost'), findsWidgets);
@@ -250,15 +405,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           key: const ValueKey('route-owner-shell'),
-          overrides: [
-            authContextProvider.overrideWith(
-              (ref) async => AuthContextState(
-                destination: AuthDestination.ownerReady,
-                profile: ownerProfile,
-                kostProfile: kostProfile,
-              ),
-            ),
-          ],
+          overrides: ownerDataOverrides(),
           child: MaterialApp(theme: AppTheme.light, home: const AuthGate()),
         ),
       );
@@ -310,5 +457,103 @@ void main() {
         expect(find.text(label), findsOneWidget);
       }
     });
+
+    testWidgets(
+      'Dashboard Pemilik, Grid Kamar, Form Kamar & Penghuni bebas overflow di layar 360dp',
+      (tester) async {
+        tester.view.physicalSize = const Size(360, 800);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        // 1. Dashboard Pemilik
+        await tester.pumpWidget(
+          ProviderScope(
+            key: const ValueKey('s3-dashboard'),
+            overrides: ownerDataOverrides(),
+            child: MaterialApp(
+              theme: AppTheme.light,
+              home: const OwnerDashboardScreen(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Kost Harmoni'), findsOneWidget);
+        expect(find.text('50%'), findsOneWidget);
+        expect(find.text('Arus Kas 6 Bulan Terakhir'), findsOneWidget);
+
+        // 2. Manajemen Kamar (Grid + Filter Lantai & Status)
+        await tester.pumpWidget(
+          ProviderScope(
+            key: const ValueKey('s3-rooms'),
+            overrides: ownerDataOverrides(),
+            child: MaterialApp(
+              theme: AppTheme.light,
+              home: const RoomListView(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Kamar 101'), findsOneWidget);
+        expect(find.text('Kamar 201'), findsOneWidget);
+        expect(find.text('Andi Pratama'), findsOneWidget);
+
+        // 3. Form Tambah Kamar
+        await tester.pumpWidget(
+          ProviderScope(
+            key: const ValueKey('s3-room-form'),
+            overrides: ownerDataOverrides(),
+            child: MaterialApp(
+              theme: AppTheme.light,
+              home: const RoomFormScreen(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Tambah Kamar Baru'), findsOneWidget);
+
+        // 4. Daftar Penghuni + Check-In + Detail Penghuni
+        await tester.pumpWidget(
+          ProviderScope(
+            key: const ValueKey('s3-tenants'),
+            overrides: ownerDataOverrides(),
+            child: MaterialApp(
+              theme: AppTheme.light,
+              home: const TenantListView(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Andi Pratama'), findsOneWidget);
+        expect(find.text('KST-A4B9C2'), findsOneWidget);
+
+        await tester.pumpWidget(
+          ProviderScope(
+            key: const ValueKey('s3-check-in'),
+            overrides: ownerDataOverrides(),
+            child: MaterialApp(
+              theme: AppTheme.light,
+              home: const TenantCheckInScreen(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Check-In Penghuni Baru'), findsOneWidget);
+
+        await tester.pumpWidget(
+          ProviderScope(
+            key: const ValueKey('s3-tenant-detail'),
+            overrides: ownerDataOverrides(),
+            child: MaterialApp(
+              theme: AppTheme.light,
+              home: TenantDetailScreen(tenantId: tenancy.id),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Kode Akses Aplikasi Penghuni'), findsOneWidget);
+        expect(find.text('KST-A4B9C2'), findsOneWidget);
+      },
+    );
   });
 }
