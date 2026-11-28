@@ -7,6 +7,7 @@ import '../../core/utils/whatsapp_helper.dart';
 import '../../shared/data/pms_exception.dart';
 import '../../shared/providers/auth_provider.dart';
 import '../../shared/widgets/loading_overlay.dart';
+import '../../shared/widgets/motion_widgets.dart';
 import 'splash_screen.dart';
 
 enum _AuthMode { login, register }
@@ -300,65 +301,139 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       isLoading: _isSubmitting,
       message: _isRegister ? 'Mendaftarkan akun...' : 'Memeriksa kredensial...',
       child: Scaffold(
-        body: SafeArea(
-          child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.lg,
-                vertical: AppSpacing.xl,
-              ),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 460),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+        body: Stack(
+          children: [
+            // Latar dekoratif melengkung Midnight Teal di bagian atas layar
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              height: 255,
+              child: Container(
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      Color(0xFF062021),
+                      AppColors.primary,
+                      AppColors.primaryLight,
+                    ],
+                  ),
+                  borderRadius: BorderRadius.vertical(
+                    bottom: Radius.circular(36),
+                  ),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: Stack(
                   children: [
-                    // Header Brand
-                    Center(
+                    Positioned(
+                      right: -32,
+                      top: -28,
                       child: Container(
-                        padding: const EdgeInsets.all(10),
+                        width: 150,
+                        height: 150,
                         decoration: BoxDecoration(
-                          color: AppColors.surface,
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: AppColors.border),
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppColors.primary.withValues(alpha: 0.08),
-                              blurRadius: 16,
-                              offset: const Offset(0, 6),
-                            ),
-                          ],
+                          shape: BoxShape.circle,
+                          gradient: RadialGradient(
+                            colors: [
+                              AppColors.accent.withValues(alpha: 0.25),
+                              AppColors.accent.withValues(alpha: 0.0),
+                            ],
+                          ),
                         ),
-                        child: const KostUsBrandLogo(size: 56),
                       ),
                     ),
-                    const SizedBox(height: AppSpacing.md),
-                    Text(
-                      'KostUs',
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.headlineMedium?.copyWith(
-                        color: AppColors.primary,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(
-                      _isRegister
-                          ? 'Buat akun baru untuk mengelola atau menghuni kost Anda'
-                          : 'Masuk untuk mengakses operasional & tagihan kost',
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.bodySmall,
-                    ),
-                    const SizedBox(height: AppSpacing.xl),
-
-                    // Kartu Utama Auth
-                    Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(AppSpacing.xl),
-                        child: Form(
-                          key: _formKey,
+                  ],
+                ),
+              ),
+            ),
+            SafeArea(
+              child: Center(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.lg,
+                    vertical: AppSpacing.xl,
+                  ),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 460),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // Header Brand
+                        FadeSlideIn(
+                          index: 0,
                           child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
+                              Center(
+                                child: Container(
+                                  padding: const EdgeInsets.all(10),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.surface,
+                                    borderRadius: BorderRadius.circular(22),
+                                    border: Border.all(
+                                      color: AppColors.accent
+                                          .withValues(alpha: 0.75),
+                                      width: 1.6,
+                                    ),
+                                    boxShadow: const [
+                                      BoxShadow(
+                                        color: Color(0x33000000),
+                                        blurRadius: 18,
+                                        offset: Offset(0, 8),
+                                      ),
+                                    ],
+                                  ),
+                                  child: const KostUsBrandLogo(size: 56),
+                                ),
+                              ),
+                              const SizedBox(height: AppSpacing.md),
+                              Text(
+                                'KostUs',
+                                textAlign: TextAlign.center,
+                                style:
+                                    theme.textTheme.headlineMedium?.copyWith(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                _isRegister
+                                    ? 'Buat akun baru untuk mengelola atau menghuni kost Anda'
+                                    : 'Masuk untuk mengakses operasional & tagihan kost',
+                                textAlign: TextAlign.center,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: Colors.white.withValues(alpha: 0.85),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.xl),
+
+                        // Kartu Utama Auth
+                        FadeSlideIn(
+                          index: 1,
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: AppColors.surface,
+                              borderRadius: BorderRadius.circular(24),
+                              border:
+                                  Border.all(color: const Color(0xFFECE6DC)),
+                              boxShadow: AppShadows.elevated,
+                            ),
+                            padding: const EdgeInsets.all(AppSpacing.xl),
+                            child: AnimatedSize(
+                              duration: const Duration(milliseconds: 260),
+                              curve: Curves.easeOutCubic,
+                              alignment: Alignment.topCenter,
+                              child: Form(
+                                key: _formKey,
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
                               // Toggle Masuk / Daftar
                               _AuthModeSwitcher(
                                 mode: _mode,
@@ -544,43 +619,48 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                       : 'Masuk ke KostUs',
                                 ),
                               ),
-                            ],
+                                  ],
+                                ),
+                              ),
+                            ),
                           ),
                         ),
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.lg),
+                        const SizedBox(height: AppSpacing.lg),
 
-                    // Tautan ganti mode di bawah kartu
-                    Wrap(
-                      alignment: WrapAlignment.center,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Text(
-                          _isRegister
-                              ? 'Sudah punya akun?'
-                              : 'Belum punya akun KostUs?',
-                          style: theme.textTheme.bodySmall,
-                        ),
-                        TextButton(
-                          onPressed: _isSubmitting
-                              ? null
-                              : () => _switchMode(
-                                    _isRegister
-                                        ? _AuthMode.login
-                                        : _AuthMode.register,
-                                  ),
-                          child: Text(
-                            _isRegister ? 'Masuk di sini' : 'Daftar Sekarang',
-                          ),
+                        // Tautan ganti mode di bawah kartu
+                        Wrap(
+                          alignment: WrapAlignment.center,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Text(
+                              _isRegister
+                                  ? 'Sudah punya akun?'
+                                  : 'Belum punya akun KostUs?',
+                              style: theme.textTheme.bodySmall,
+                            ),
+                            TextButton(
+                              onPressed: _isSubmitting
+                                  ? null
+                                  : () => _switchMode(
+                                        _isRegister
+                                            ? _AuthMode.login
+                                            : _AuthMode.register,
+                                      ),
+                              child: Text(
+                                _isRegister
+                                    ? 'Masuk di sini'
+                                    : 'Daftar Sekarang',
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),
-                  ],
+                  ),
                 ),
               ),
             ),
-          ),
+          ],
         ),
       ),
     );
@@ -637,14 +717,25 @@ class _SegmentButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    return PressableScale(
+      pressedScale: 0.96,
       onTap: onTap,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
         padding: const EdgeInsets.symmetric(vertical: 11),
         decoration: BoxDecoration(
           color: selected ? AppColors.primary : Colors.transparent,
           borderRadius: BorderRadius.circular(AppSpacing.radiusSm + 2),
+          boxShadow: selected
+              ? const [
+                  BoxShadow(
+                    color: Color(0x280F3D3E),
+                    blurRadius: 8,
+                    offset: Offset(0, 3),
+                  ),
+                ]
+              : null,
         ),
         child: Text(
           label,
@@ -676,16 +767,17 @@ class _RoleOptionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return InkWell(
+    return PressableScale(
+      pressedScale: 0.95,
       onTap: onTap,
-      borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
         padding: const EdgeInsets.all(AppSpacing.md),
         decoration: BoxDecoration(
           color: selected
               ? AppColors.tint(AppColors.primary, 0.08)
-              : AppColors.background,
+              : AppColors.surfaceSoft,
           borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
           border: Border.all(
             color: selected ? AppColors.primary : AppColors.border,
@@ -697,7 +789,8 @@ class _RoleOptionCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                Container(
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
                     color: selected

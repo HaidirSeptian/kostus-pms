@@ -191,29 +191,32 @@ class _TenantListViewState extends ConsumerState<TenantListView> {
                         const SizedBox(height: AppSpacing.sm),
                     itemBuilder: (context, index) {
                       final tenant = filtered[index];
-                      return _TenantListCard(
-                        tenant: tenant,
-                        onTap: () => Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) =>
-                                TenantDetailScreen(tenantId: tenant.id),
+                      return FadeSlideIn(
+                        index: index,
+                        child: _TenantListCard(
+                          tenant: tenant,
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) =>
+                                  TenantDetailScreen(tenantId: tenant.id),
+                            ),
                           ),
-                        ),
-                        onCopyCode: () async {
-                          await Clipboard.setData(
-                            ClipboardData(text: tenant.inviteCode),
-                          );
-                          if (context.mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                  'Kode ${tenant.inviteCode} disalin.',
-                                ),
-                                backgroundColor: AppColors.primary,
-                              ),
+                          onCopyCode: () async {
+                            await Clipboard.setData(
+                              ClipboardData(text: tenant.inviteCode),
                             );
-                          }
-                        },
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    'Kode ${tenant.inviteCode} disalin.',
+                                  ),
+                                  backgroundColor: AppColors.primary,
+                                ),
+                              );
+                            }
+                          },
+                        ),
                       );
                     },
                   ),
@@ -247,85 +250,115 @@ class _TenantListCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.md),
-          child: Row(
-            children: [
-              CircleAvatar(
-                radius: 22,
-                backgroundColor: tenant.isActive
-                    ? AppColors.tint(AppColors.primary)
-                    : AppColors.divider,
-                child: Text(
-                  tenant.roomNumber,
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    color: tenant.isActive
-                        ? AppColors.primary
-                        : AppColors.textSecondary,
-                    fontWeight: FontWeight.w800,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      tenant.fullName,
-                      style: theme.textTheme.titleSmall,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+    return PressableScale(
+      onTap: onTap,
+      child: Container(
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+          border: Border.all(color: const Color(0xFFECE6DC)),
+          boxShadow: AppShadows.card,
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              child: Row(
+                children: [
+                  Container(
+                    width: 46,
+                    height: 46,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      gradient: tenant.isActive
+                          ? const LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: [AppColors.primary, AppColors.primaryLight],
+                            )
+                          : null,
+                      color: tenant.isActive ? null : AppColors.divider,
+                      borderRadius: BorderRadius.circular(14),
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      tenant.isActive
-                          ? 'Kamar ${tenant.roomNumber} • Masuk ${DateHelper.formatShort(tenant.checkInDate)}'
-                          : 'Kamar ${tenant.roomNumber} • Keluar ${DateHelper.formatShort(tenant.checkOutDate)}',
-                      style: theme.textTheme.bodySmall,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 6),
-                    Wrap(
-                      spacing: AppSpacing.xs,
-                      runSpacing: AppSpacing.xs,
-                      children: [
-                        StatusBadge(
-                          label: tenant.hasClaimedAccount
-                              ? 'Terhubung'
-                              : 'Belum Klaim',
-                          color: tenant.hasClaimedAccount
-                              ? AppColors.success
-                              : AppColors.warning,
-                          dense: true,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          tenant.roomNumber,
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            color: tenant.isActive
+                                ? Colors.white
+                                : AppColors.textSecondary,
+                            fontWeight: FontWeight.w800,
+                          ),
+                          maxLines: 1,
                         ),
-                        if (tenant.isActive)
-                          GestureDetector(
-                            onTap: onCopyCode,
-                            child: StatusBadge(
-                              label: tenant.inviteCode,
-                              color: AppColors.primary,
-                              icon: Icons.copy_rounded,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          tenant.fullName,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w800,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          tenant.isActive
+                              ? 'Kamar ${tenant.roomNumber} • Masuk ${DateHelper.formatShort(tenant.checkInDate)}'
+                              : 'Kamar ${tenant.roomNumber} • Keluar ${DateHelper.formatShort(tenant.checkOutDate)}',
+                          style: theme.textTheme.bodySmall,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 6),
+                        Wrap(
+                          spacing: AppSpacing.xs,
+                          runSpacing: AppSpacing.xs,
+                          children: [
+                            StatusBadge(
+                              label: tenant.hasClaimedAccount
+                                  ? 'Terhubung'
+                                  : 'Belum Klaim',
+                              color: tenant.hasClaimedAccount
+                                  ? AppColors.success
+                                  : AppColors.warning,
                               dense: true,
                             ),
-                          ),
+                            if (tenant.isActive)
+                              PressableScale(
+                                pressedScale: 0.93,
+                                onTap: onCopyCode,
+                                child: StatusBadge(
+                                  label: tenant.inviteCode,
+                                  color: AppColors.primary,
+                                  icon: Icons.copy_rounded,
+                                  dense: true,
+                                ),
+                              ),
+                          ],
+                        ),
                       ],
                     ),
-                  ],
-                ),
+                  ),
+                  const Icon(
+                    Icons.chevron_right_rounded,
+                    color: AppColors.textMuted,
+                  ),
+                ],
               ),
-              const Icon(
-                Icons.chevron_right_rounded,
-                color: AppColors.textMuted,
-              ),
-            ],
+            ),
           ),
         ),
       ),

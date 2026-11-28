@@ -135,71 +135,86 @@ class _TenantHomeScreenState extends ConsumerState<TenantHomeScreen> {
               sliver: SliverList(
                 delegate: SliverChildListDelegate([
                   // 2. Kartu Tagihan Aktif
-                  _ActiveInvoiceHighlightCard(
-                    invoicesAsync: invoicesAsync,
-                    primaryInvoice: primaryInvoice,
-                    activeCount: activeCount,
-                    onPayNow: primaryInvoice == null
-                        ? null
-                        : () => _openInvoiceDetail(primaryInvoice),
-                    onViewAllInvoices: () =>
-                        ref.read(tenantTabIndexProvider.notifier).state = 1,
-                    onRetry: _refresh,
+                  FadeSlideIn(
+                    index: 0,
+                    child: _ActiveInvoiceHighlightCard(
+                      invoicesAsync: invoicesAsync,
+                      primaryInvoice: primaryInvoice,
+                      activeCount: activeCount,
+                      onPayNow: primaryInvoice == null
+                          ? null
+                          : () => _openInvoiceDetail(primaryInvoice),
+                      onViewAllInvoices: () =>
+                          ref.read(tenantTabIndexProvider.notifier).state = 1,
+                      onRetry: _refresh,
+                    ),
                   ),
                   const SizedBox(height: AppSpacing.lg),
 
                   // 3. Pintasan Cepat (Lapor Kerusakan & Chat Pemilik WA)
-                  IntrinsicHeight(
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Expanded(
-                          child: _ShortcutActionCard(
-                            icon: Icons.report_problem_outlined,
-                            color: AppColors.warning,
-                            title: 'Lapor Kerusakan',
-                            subtitle: 'Kirim keluhan kamar',
-                            onTap: () => ref
-                                .read(tenantTabIndexProvider.notifier)
-                                .state = 3,
+                  FadeSlideIn(
+                    index: 1,
+                    child: IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(
+                            child: _ShortcutActionCard(
+                              icon: Icons.report_problem_outlined,
+                              color: AppColors.warning,
+                              title: 'Lapor Kerusakan',
+                              subtitle: 'Kirim keluhan kamar',
+                              onTap: () => ref
+                                  .read(tenantTabIndexProvider.notifier)
+                                  .state = 3,
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: AppSpacing.md),
-                        Expanded(
-                          child: _ShortcutActionCard(
-                            icon: Icons.chat_rounded,
-                            color: AppColors.success,
-                            title: 'Chat Pemilik (WA)',
-                            subtitle: 'Hubungi via WhatsApp',
-                            onTap: () => _chatOwner(kost, tenancy, profile),
+                          const SizedBox(width: AppSpacing.md),
+                          Expanded(
+                            child: _ShortcutActionCard(
+                              icon: Icons.chat_rounded,
+                              color: AppColors.success,
+                              title: 'Chat Pemilik (WA)',
+                              subtitle: 'Hubungi via WhatsApp',
+                              onTap: () => _chatOwner(kost, tenancy, profile),
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                   const SizedBox(height: AppSpacing.xl),
 
                   // 4. Daftar Pengumuman Terbaru (yang di-pin tampil paling atas)
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.campaign_rounded,
-                        size: 20,
-                        color: AppColors.primary,
-                      ),
-                      const SizedBox(width: AppSpacing.sm),
-                      Expanded(
-                        child: Text(
-                          'Pengumuman Kost',
-                          style: Theme.of(context).textTheme.titleMedium,
+                  FadeSlideIn(
+                    index: 2,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            const Icon(
+                              Icons.campaign_rounded,
+                              size: 20,
+                              color: AppColors.primary,
+                            ),
+                            const SizedBox(width: AppSpacing.sm),
+                            Expanded(
+                              child: Text(
+                                'Pengumuman Kost',
+                                style: Theme.of(context).textTheme.titleMedium,
+                              ),
+                            ),
+                          ],
                         ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  _AnnouncementsSection(
-                    announcementsAsync: announcementsAsync,
-                    onRetry: () => ref.invalidate(tenantAnnouncementsProvider),
+                        const SizedBox(height: AppSpacing.sm),
+                        _AnnouncementsSection(
+                          announcementsAsync: announcementsAsync,
+                          onRetry: () =>
+                              ref.invalidate(tenantAnnouncementsProvider),
+                        ),
+                      ],
+                    ),
                   ),
                 ]),
               ),
@@ -232,99 +247,129 @@ class _TenantHomeHeader extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [AppColors.primaryDark, AppColors.primary],
+          colors: [
+            Color(0xFF062021),
+            AppColors.primary,
+            AppColors.primaryLight,
+          ],
+          stops: [0.0, 0.62, 1.0],
         ),
         borderRadius: BorderRadius.vertical(
-          bottom: Radius.circular(AppSpacing.radiusXl),
+          bottom: Radius.circular(30),
         ),
+        boxShadow: AppShadows.elevated,
       ),
-      child: SafeArea(
-        bottom: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.lg,
-            AppSpacing.lg,
-            AppSpacing.lg,
-            AppSpacing.xl,
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 50,
-                height: 50,
+      clipBehavior: Clip.antiAlias,
+      child: Stack(
+        children: [
+          Positioned(
+            right: -34,
+            top: -30,
+            child: IgnorePointer(
+              child: Container(
+                width: 140,
+                height: 140,
                 decoration: BoxDecoration(
-                  color: AppColors.background,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: AppColors.accent.withValues(alpha: 0.7),
-                    width: 1.5,
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: [
+                      AppColors.accent.withValues(alpha: 0.24),
+                      AppColors.accent.withValues(alpha: 0.0),
+                    ],
                   ),
                 ),
-                clipBehavior: Clip.antiAlias,
-                child: (logoUrl != null && logoUrl.isNotEmpty)
-                    ? CachedNetworkImage(
-                        imageUrl: logoUrl,
-                        fit: BoxFit.cover,
-                        errorWidget: (context, url, error) =>
-                            const KostUsBrandLogo(size: 50),
-                      )
-                    : const Padding(
-                        padding: EdgeInsets.all(6),
-                        child: KostUsBrandLogo(size: 38),
-                      ),
               ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Halo, $tenantName 👋',
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w800,
+            ),
+          ),
+          SafeArea(
+            bottom: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                AppSpacing.lg,
+                AppSpacing.lg,
+                AppSpacing.xl,
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 52,
+                    height: 52,
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.circular(15),
+                      border: Border.all(
+                        color: AppColors.accent.withValues(alpha: 0.85),
+                        width: 1.6,
                       ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(height: 3),
-                    Wrap(
-                      spacing: AppSpacing.sm,
-                      runSpacing: AppSpacing.xs,
-                      crossAxisAlignment: WrapCrossAlignment.center,
+                    clipBehavior: Clip.antiAlias,
+                    child: (logoUrl != null && logoUrl.isNotEmpty)
+                        ? CachedNetworkImage(
+                            imageUrl: logoUrl,
+                            fit: BoxFit.cover,
+                            errorWidget: (context, url, error) =>
+                                const KostUsBrandLogo(size: 52),
+                          )
+                        : const Padding(
+                            padding: EdgeInsets.all(6),
+                            child: KostUsBrandLogo(size: 40),
+                          ),
+                  ),
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          kost?.name ?? 'KostUs',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: Colors.white.withValues(alpha: 0.85),
+                          'Halo, $tenantName 👋',
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w800,
                           ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.accent,
-                            borderRadius:
-                                BorderRadius.circular(AppSpacing.radiusXl),
-                          ),
-                          child: Text(
-                            'Kamar $roomNumber',
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: AppColors.primaryDark,
-                              fontWeight: FontWeight.w800,
+                        const SizedBox(height: 4),
+                        Wrap(
+                          spacing: AppSpacing.sm,
+                          runSpacing: AppSpacing.xs,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Text(
+                              kost?.name ?? 'KostUs',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: Colors.white.withValues(alpha: 0.85),
+                              ),
                             ),
-                          ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 9,
+                                vertical: 2.5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.accent,
+                                borderRadius:
+                                    BorderRadius.circular(AppSpacing.radiusXl),
+                              ),
+                              child: Text(
+                                'Kamar $roomNumber',
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: AppColors.primaryDark,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
-        ),
+        ],
       ),
     );
   }
@@ -627,38 +672,63 @@ class _ShortcutActionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.md),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(9),
-                decoration: BoxDecoration(
-                  color: AppColors.tint(color),
-                  borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
-                ),
-                child: Icon(icon, size: 20, color: color),
+    return PressableScale(
+      pressedScale: 0.95,
+      onTap: onTap,
+      child: Container(
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+          border: Border.all(color: const Color(0xFFECE6DC)),
+          boxShadow: AppShadows.card,
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: AppColors.tint(color, 0.14),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Icon(icon, size: 20, color: color),
+                      ),
+                      const Spacer(),
+                      const Icon(
+                        Icons.chevron_right_rounded,
+                        size: 18,
+                        color: AppColors.textMuted,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  Text(
+                    title,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: theme.textTheme.bodySmall,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
               ),
-              const SizedBox(height: AppSpacing.sm),
-              Text(
-                title,
-                style: theme.textTheme.titleSmall,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              const SizedBox(height: 2),
-              Text(
-                subtitle,
-                style: theme.textTheme.bodySmall,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ],
+            ),
           ),
         ),
       ),

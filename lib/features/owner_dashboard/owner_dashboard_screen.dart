@@ -204,41 +204,105 @@ class _OwnerDashboardScreenState extends ConsumerState<OwnerDashboardScreen> {
                 ),
                 sliver: SliverList(
                   delegate: SliverChildListDelegate([
+                    // Label Seksi Ringkasan
+                    FadeSlideIn(
+                      index: 0,
+                      child: Padding(
+                        padding: const EdgeInsets.only(bottom: AppSpacing.md),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                'Ringkasan Operasional',
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .titleMedium
+                                    ?.copyWith(fontWeight: FontWeight.w800),
+                              ),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.tint(AppColors.success, 0.12),
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Container(
+                                    width: 7,
+                                    height: 7,
+                                    decoration: const BoxDecoration(
+                                      color: AppColors.success,
+                                      shape: BoxShape.circle,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    'Realtime Aktif',
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .labelSmall
+                                        ?.copyWith(
+                                          color: AppColors.success,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+
                     // 4 Kartu KPI Nyata
-                    _KpiGridSection(
-                      metrics: metrics,
-                      currentMonthName: currentMonthName,
-                      isLoading: isInitialLoading,
-                      onTapRooms: () =>
-                          ref.read(ownerTabIndexProvider.notifier).state = 1,
-                      onTapBilling: () =>
-                          ref.read(ownerTabIndexProvider.notifier).state = 2,
+                    FadeSlideIn(
+                      index: 1,
+                      child: _KpiGridSection(
+                        metrics: metrics,
+                        currentMonthName: currentMonthName,
+                        isLoading: isInitialLoading,
+                        onTapRooms: () =>
+                            ref.read(ownerTabIndexProvider.notifier).state = 1,
+                        onTapBilling: () =>
+                            ref.read(ownerTabIndexProvider.notifier).state = 2,
+                      ),
                     ),
                     const SizedBox(height: AppSpacing.xl),
 
                     // Grafik Arus Kas 6 Bulan Terakhir (fl_chart)
-                    _CashflowChartCard(
-                      metrics: metrics,
-                      isLoading: isInitialLoading,
+                    FadeSlideIn(
+                      index: 2,
+                      child: _CashflowChartCard(
+                        metrics: metrics,
+                        isLoading: isInitialLoading,
+                      ),
                     ),
                     const SizedBox(height: AppSpacing.xl),
 
                     // Bagian "Perlu Tindakan Segera"
-                    _UrgentActionsSection(
-                      metrics: metrics,
-                      kost: kost,
-                      isLoading: isInitialLoading,
-                      onOpenInvoice: (inv) => Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) =>
-                              InvoiceDetailOwnerScreen(invoiceId: inv.id),
+                    FadeSlideIn(
+                      index: 3,
+                      child: _UrgentActionsSection(
+                        metrics: metrics,
+                        kost: kost,
+                        isLoading: isInitialLoading,
+                        onOpenInvoice: (inv) => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) =>
+                                InvoiceDetailOwnerScreen(invoiceId: inv.id),
+                          ),
                         ),
+                        onOpenTickets: () =>
+                            ref.read(ownerTabIndexProvider.notifier).state = 3,
+                        onSendOverdueWa: (inv) {
+                          if (kost != null) _sendOverdueReminder(inv, kost);
+                        },
                       ),
-                      onOpenTickets: () =>
-                          ref.read(ownerTabIndexProvider.notifier).state = 3,
-                      onSendOverdueWa: (inv) {
-                        if (kost != null) _sendOverdueReminder(inv, kost);
-                      },
                     ),
                   ]),
                 ),
@@ -277,124 +341,212 @@ class _DashboardHeader extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [AppColors.primaryDark, AppColors.primary],
+          colors: [
+            Color(0xFF062021),
+            AppColors.primary,
+            AppColors.primaryLight,
+          ],
+          stops: [0.0, 0.62, 1.0],
         ),
         borderRadius: BorderRadius.vertical(
-          bottom: Radius.circular(AppSpacing.radiusXl),
+          bottom: Radius.circular(30),
         ),
+        boxShadow: AppShadows.elevated,
       ),
-      child: SafeArea(
-        bottom: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.lg,
-            AppSpacing.lg,
-            AppSpacing.lg,
-            AppSpacing.xl,
+      clipBehavior: Clip.antiAlias,
+      child: Stack(
+        children: [
+          // Ornamen cahaya dekoratif agar header tampil mewah & berdimensi
+          Positioned(
+            right: -38,
+            top: -34,
+            child: IgnorePointer(
+              child: Container(
+                width: 150,
+                height: 150,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: [
+                      AppColors.accent.withValues(alpha: 0.24),
+                      AppColors.accent.withValues(alpha: 0.0),
+                    ],
+                  ),
+                ),
+              ),
+            ),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
+          Positioned(
+            left: -28,
+            bottom: -44,
+            child: IgnorePointer(
+              child: Container(
+                width: 130,
+                height: 130,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: [
+                      Colors.white.withValues(alpha: 0.10),
+                      Colors.white.withValues(alpha: 0.0),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          SafeArea(
+            bottom: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                AppSpacing.lg,
+                AppSpacing.lg,
+                AppSpacing.xl,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Logo Kost
-                  Container(
-                    width: 52,
-                    height: 52,
-                    decoration: BoxDecoration(
-                      color: AppColors.background,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: AppColors.accent.withValues(alpha: 0.7),
-                        width: 1.5,
+                  Row(
+                    children: [
+                      // Logo Kost dengan bingkai Champagne Gold
+                      Container(
+                        width: 56,
+                        height: 56,
+                        decoration: BoxDecoration(
+                          color: AppColors.surface,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: AppColors.accent.withValues(alpha: 0.85),
+                            width: 1.8,
+                          ),
+                          boxShadow: const [
+                            BoxShadow(
+                              color: Color(0x33000000),
+                              blurRadius: 12,
+                              offset: Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        clipBehavior: Clip.antiAlias,
+                        child: (logoUrl != null && logoUrl.isNotEmpty)
+                            ? CachedNetworkImage(
+                                imageUrl: logoUrl,
+                                fit: BoxFit.cover,
+                                placeholder: (context, url) => const Center(
+                                  child: SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  ),
+                                ),
+                                errorWidget: (context, url, error) =>
+                                    const KostUsBrandLogo(size: 56),
+                              )
+                            : const Padding(
+                                padding: EdgeInsets.all(7),
+                                child: KostUsBrandLogo(size: 42),
+                              ),
                       ),
-                    ),
-                    clipBehavior: Clip.antiAlias,
-                    child: (logoUrl != null && logoUrl.isNotEmpty)
-                        ? CachedNetworkImage(
-                            imageUrl: logoUrl,
-                            fit: BoxFit.cover,
-                            placeholder: (context, url) => const Center(
-                              child: SizedBox(
-                                width: 18,
-                                height: 18,
-                                child: CircularProgressIndicator(strokeWidth: 2),
+                      const SizedBox(width: AppSpacing.md),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 2.5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.accent.withValues(alpha: 0.2),
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(
+                                  color:
+                                      AppColors.accent.withValues(alpha: 0.45),
+                                ),
+                              ),
+                              child: Text(
+                                periodLabel,
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: AppColors.accentLight,
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 10.5,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                               ),
                             ),
-                            errorWidget: (context, url, error) =>
-                                const KostUsBrandLogo(size: 52),
-                          )
-                        : const Padding(
-                            padding: EdgeInsets.all(6),
-                            child: KostUsBrandLogo(size: 40),
-                          ),
+                            const SizedBox(height: 4),
+                            Text(
+                              kost?.name ?? 'KostUs',
+                              style: theme.textTheme.titleLarge?.copyWith(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 21,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            const SizedBox(height: 1),
+                            Text(
+                              'Halo, $ownerName',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: Colors.white.withValues(alpha: 0.84),
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: AppSpacing.md),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          kost?.name ?? 'KostUs',
-                          style: theme.textTheme.titleLarge?.copyWith(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w800,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                  const SizedBox(height: AppSpacing.lg),
+
+                  // Dock 3 Aksi Cepat Simetris (tidak terpotong di layar sempit)
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _QuickActionTile(
+                          icon: Icons.add_home_work_rounded,
+                          label: 'Tambah Kamar',
+                          highlighted: true,
+                          onTap: onAddRoom,
                         ),
-                        const SizedBox(height: 2),
-                        Text(
-                          'Halo, $ownerName • $periodLabel',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: Colors.white.withValues(alpha: 0.8),
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      Expanded(
+                        child: _QuickActionTile(
+                          icon: Icons.person_add_alt_1_rounded,
+                          label: 'Check-In',
+                          onTap: onCheckIn,
                         ),
-                      ],
-                    ),
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      Expanded(
+                        child: _QuickActionTile(
+                          icon: Icons.receipt_long_rounded,
+                          label: 'Buat Tagihan',
+                          onTap: onGenerateInvoices,
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
-              const SizedBox(height: AppSpacing.lg),
-
-              // Pintasan Cepat (scroll horizontal agar tidak pernah overflow di 360dp)
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    _QuickActionChip(
-                      icon: Icons.add_home_work_rounded,
-                      label: '+ Tambah Kamar',
-                      highlighted: true,
-                      onTap: onAddRoom,
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
-                    _QuickActionChip(
-                      icon: Icons.person_add_alt_1_rounded,
-                      label: '+ Check-in Penghuni',
-                      onTap: onCheckIn,
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
-                    _QuickActionChip(
-                      icon: Icons.receipt_long_rounded,
-                      label: 'Buat Tagihan Bulan Ini',
-                      onTap: onGenerateInvoices,
-                    ),
-                  ],
-                ),
-              ),
-            ],
+            ),
           ),
-        ),
+        ],
       ),
     );
   }
 }
 
-class _QuickActionChip extends StatelessWidget {
-  const _QuickActionChip({
+class _QuickActionTile extends StatelessWidget {
+  const _QuickActionTile({
     required this.icon,
     required this.label,
     required this.onTap,
@@ -408,37 +560,60 @@ class _QuickActionChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: highlighted
-          ? AppColors.accent
-          : Colors.white.withValues(alpha: 0.14),
-      borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.md,
-            vertical: 10,
+    final theme = Theme.of(context);
+    return PressableScale(
+      pressedScale: 0.94,
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 11),
+        decoration: BoxDecoration(
+          gradient: highlighted
+              ? const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [ Color(0xFFE5B774), AppColors.accent ],
+                )
+              : null,
+          color: highlighted ? null : Colors.white.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(15),
+          border: Border.all(
+            color: highlighted
+                ? AppColors.accentLight.withValues(alpha: 0.8)
+                : Colors.white.withValues(alpha: 0.2),
           ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
+          boxShadow: highlighted ? AppShadows.goldGlow : null,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(7),
+              decoration: BoxDecoration(
+                color: highlighted
+                    ? AppColors.primaryDark.withValues(alpha: 0.12)
+                    : Colors.white.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(
                 icon,
-                size: 17,
+                size: 18,
                 color: highlighted ? AppColors.primaryDark : Colors.white,
               ),
-              const SizedBox(width: 6),
-              Text(
+            ),
+            const SizedBox(height: 6),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
                 label,
-                style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                      color: highlighted ? AppColors.primaryDark : Colors.white,
-                      fontWeight: FontWeight.w700,
-                    ),
+                maxLines: 1,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: highlighted ? AppColors.primaryDark : Colors.white,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 11.5,
+                ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -566,64 +741,75 @@ class _CashflowChartCard extends StatelessWidget {
     final theme = Theme.of(context);
     final points = metrics.cashflow6Months;
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Arus Kas 6 Bulan Terakhir',
-                        style: theme.textTheme.titleMedium,
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        'Perbandingan Pemasukan Lunas vs Pengeluaran',
-                        style: theme.textTheme.bodySmall,
-                      ),
-                    ],
-                  ),
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+        border: Border.all(color: const Color(0xFFECE6DC)),
+        boxShadow: AppShadows.card,
+      ),
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(9),
+                decoration: BoxDecoration(
+                  color: AppColors.tint(AppColors.primary, 0.1),
+                  borderRadius: BorderRadius.circular(12),
                 ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            const Wrap(
-              spacing: AppSpacing.lg,
-              runSpacing: AppSpacing.xs,
-              children: [
-                _LegendDot(color: AppColors.success, label: 'Pemasukan'),
-                _LegendDot(color: AppColors.danger, label: 'Pengeluaran'),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            if (isLoading)
-              const SizedBox(
-                height: 200,
-                child: Center(child: CircularProgressIndicator()),
-              )
-            else if (!metrics.hasCashflowData)
-              const EmptyStateView(
-                compact: true,
-                icon: Icons.bar_chart_rounded,
-                iconColor: AppColors.accent,
-                title: 'Belum Ada Transaksi Arus Kas',
-                message:
-                    'Grafik pemasukan dan pengeluaran 6 bulan terakhir akan '
-                    'muncul otomatis setelah ada tagihan lunas atau catatan pengeluaran.',
-              )
-            else
-              SizedBox(
-                height: 220,
-                child: _buildBarChart(context, points),
+                child: const Icon(
+                  Icons.insights_rounded,
+                  size: 20,
+                  color: AppColors.primary,
+                ),
               ),
-          ],
-        ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Arus Kas 6 Bulan Terakhir',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 1),
+                    Text(
+                      'Perbandingan Pemasukan Lunas vs Pengeluaran',
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.md),
+          const Wrap(
+            spacing: AppSpacing.lg,
+            runSpacing: AppSpacing.xs,
+            children: [
+              _LegendDot(color: AppColors.success, label: 'Pemasukan'),
+              _LegendDot(color: AppColors.danger, label: 'Pengeluaran'),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          if (isLoading)
+            const SizedBox(
+              height: 180,
+              child: Center(child: CircularProgressIndicator()),
+            )
+          else if (!metrics.hasCashflowData)
+            _CashflowEmptyPreview(points: points)
+          else
+            SizedBox(
+              height: 220,
+              child: _buildBarChart(context, points),
+            ),
+        ],
       ),
     );
   }
@@ -702,7 +888,7 @@ class _CashflowChartCard extends StatelessWidget {
             sideTitles: SideTitles(
               showTitles: true,
               reservedSize: 28,
-              getTitlesWidget: (value, _) {
+              getTitlesWidget: (value, meta) {
                 final idx = value.toInt();
                 if (idx < 0 || idx >= points.length) {
                   return const SizedBox.shrink();
@@ -713,6 +899,7 @@ class _CashflowChartCard extends StatelessWidget {
                     DateHelper.monthShortName(points[idx].period.month),
                     style: Theme.of(context).textTheme.labelSmall?.copyWith(
                           color: AppColors.textSecondary,
+                          fontWeight: FontWeight.w700,
                         ),
                   ),
                 );
@@ -728,24 +915,163 @@ class _CashflowChartCard extends StatelessWidget {
               barRods: [
                 BarChartRodData(
                   toY: points[i].income.toDouble(),
-                  color: AppColors.success,
+                  gradient: const LinearGradient(
+                    begin: Alignment.bottomCenter,
+                    end: Alignment.topCenter,
+                    colors: [Color(0xFF136348), Color(0xFF24A87B)],
+                  ),
                   width: 11,
                   borderRadius: const BorderRadius.vertical(
-                    top: Radius.circular(4),
+                    top: Radius.circular(5),
                   ),
                 ),
                 BarChartRodData(
                   toY: points[i].expense.toDouble(),
-                  color: AppColors.danger,
+                  gradient: const LinearGradient(
+                    begin: Alignment.bottomCenter,
+                    end: Alignment.topCenter,
+                    colors: [Color(0xFFA82E2E), Color(0xFFE05252)],
+                  ),
                   width: 11,
                   borderRadius: const BorderRadius.vertical(
-                    top: Radius.circular(4),
+                    top: Radius.circular(5),
                   ),
                 ),
               ],
             ),
         ],
       ),
+      duration: const Duration(milliseconds: 420),
+      curve: Curves.easeOutCubic,
+    );
+  }
+}
+
+/// Tampilan pratinjau grafik 6 bulan yang ringkas & proporsional saat kost baru
+/// belum memiliki transaksi lunas/pengeluaran (menggantikan ruang kosong besar).
+class _CashflowEmptyPreview extends StatelessWidget {
+  const _CashflowEmptyPreview({required this.points});
+
+  final List<MonthlyCashflowPoint> points;
+
+  static const List<double> _ghostHeights = [0.35, 0.52, 0.44, 0.68, 0.58, 0.82];
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      children: [
+        Container(
+          padding: const EdgeInsets.fromLTRB(12, 16, 12, 10),
+          decoration: BoxDecoration(
+            color: AppColors.surfaceSoft,
+            borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+            border: Border.all(color: AppColors.divider),
+          ),
+          child: Column(
+            children: [
+              SizedBox(
+                height: 78,
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween<double>(begin: 0.0, end: 1.0),
+                  duration: const Duration(milliseconds: 550),
+                  curve: Curves.easeOutCubic,
+                  builder: (context, factor, child) {
+                    return Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      mainAxisAlignment: MainAxisAlignment.spaceAround,
+                      children: [
+                        for (var i = 0; i < points.length; i++)
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              Container(
+                                width: 9,
+                                height: 68 *
+                                    _ghostHeights[i % _ghostHeights.length] *
+                                    factor,
+                                decoration: BoxDecoration(
+                                  color: AppColors.tint(AppColors.success, 0.16),
+                                  borderRadius: const BorderRadius.vertical(
+                                    top: Radius.circular(4),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 3),
+                              Container(
+                                width: 9,
+                                height: 42 *
+                                    _ghostHeights[
+                                        (i + 2) % _ghostHeights.length] *
+                                    factor,
+                                decoration: BoxDecoration(
+                                  color: AppColors.tint(AppColors.accent, 0.22),
+                                  borderRadius: const BorderRadius.vertical(
+                                    top: Radius.circular(4),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                      ],
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(height: 8),
+              const Divider(height: 1),
+              const SizedBox(height: 6),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceAround,
+                children: [
+                  for (final p in points)
+                    Text(
+                      DateHelper.monthShortName(p.period.month),
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: AppColors.textMuted,
+                        fontSize: 10.5,
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.md,
+            vertical: 10,
+          ),
+          decoration: BoxDecoration(
+            color: AppColors.tint(AppColors.accent, 0.14),
+            borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+            border: Border.all(
+              color: AppColors.accent.withValues(alpha: 0.35),
+            ),
+          ),
+          child: Row(
+            children: [
+              const Icon(
+                Icons.auto_graph_rounded,
+                size: 20,
+                color: AppColors.accentDark,
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Text(
+                  'Belum ada arus kas. Grafik terisi otomatis setelah ada tagihan lunas atau pengeluaran.',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: AppColors.text,
+                    fontSize: 12,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
@@ -822,44 +1148,51 @@ class _UrgentActionsSection extends StatelessWidget {
             ),
           )
         else if (!metrics.hasUrgentActions)
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.lg),
-              child: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: AppColors.tint(AppColors.success),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.verified_rounded,
-                      color: AppColors.success,
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.md),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Semua Terkendali',
-                          style: theme.textTheme.titleSmall?.copyWith(
-                            color: AppColors.success,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          'Tidak ada bukti transfer tertunda, tunggakan, atau '
-                          'keluhan kerusakan baru saat ini.',
-                          style: theme.textTheme.bodySmall,
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+          Container(
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+              border: Border.all(
+                color: AppColors.success.withValues(alpha: 0.28),
               ),
+              boxShadow: AppShadows.card,
+            ),
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(11),
+                  decoration: BoxDecoration(
+                    color: AppColors.tint(AppColors.success, 0.14),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: const Icon(
+                    Icons.verified_rounded,
+                    color: AppColors.success,
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Semua Terkendali',
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          color: AppColors.success,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Tidak ada bukti transfer tertunda, tunggakan, atau '
+                        'keluhan kerusakan baru saat ini.',
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
           )
         else
@@ -950,53 +1283,65 @@ class _UrgentItemCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.md),
-          child: Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(9),
-                decoration: BoxDecoration(
-                  color: AppColors.tint(color),
-                  borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
-                ),
-                child: Icon(icon, size: 20, color: color),
-              ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: theme.textTheme.titleSmall,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+    return PressableScale(
+      onTap: onTap,
+      child: Container(
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+          border: Border.all(color: color.withValues(alpha: 0.25)),
+          boxShadow: AppShadows.card,
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: AppColors.tint(color, 0.14),
+                      borderRadius: BorderRadius.circular(12),
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      subtitle,
-                      style: theme.textTheme.bodySmall,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
+                    child: Icon(icon, size: 20, color: color),
+                  ),
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          style: theme.textTheme.titleSmall,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          subtitle,
+                          style: theme.textTheme.bodySmall,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 6),
+                        badge,
+                      ],
                     ),
-                    const SizedBox(height: 6),
-                    badge,
-                  ],
-                ),
+                  ),
+                  if (trailingAction != null)
+                    trailingAction!
+                  else
+                    const Icon(
+                      Icons.chevron_right_rounded,
+                      color: AppColors.textMuted,
+                    ),
+                ],
               ),
-              if (trailingAction != null)
-                trailingAction!
-              else
-                const Icon(
-                  Icons.chevron_right_rounded,
-                  color: AppColors.textMuted,
-                ),
-            ],
+            ),
           ),
         ),
       ),

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../shared/providers/owner_providers.dart';
 import '../../shared/providers/realtime_provider.dart';
+import '../../shared/widgets/motion_widgets.dart';
 import '../../shared/widgets/network_status_banner.dart';
 import '../billing_finance/billing_screen.dart';
 import '../maintenance/owner_maintenance_screen.dart';
@@ -17,45 +18,19 @@ final ownerTabIndexProvider = StateProvider<int>((ref) => 0);
 /// Kerangka navigasi utama Pemilik Kost dengan 5 tab:
 /// `Beranda`, `Kamar`, `Tagihan`, `Keluhan`, `Pengaturan`.
 ///
-/// Mengaktifkan sinkronisasi Supabase Realtime otomatis per `kost_id` serta
-/// menampilkan banner status jaringan bila koneksi terputus / timeout.
+/// Dilengkapi animasi transisi antar-tab, badge notifikasi real-time pada
+/// navigasi bawah, serta pemantauan status jaringan.
 class OwnerMainShell extends ConsumerWidget {
   const OwnerMainShell({super.key});
 
-  static const List<NavigationDestination> _destinations = [
-    NavigationDestination(
-      icon: Icon(Icons.dashboard_outlined),
-      selectedIcon: Icon(Icons.dashboard_rounded),
-      label: 'Beranda',
-    ),
-    NavigationDestination(
-      icon: Icon(Icons.meeting_room_outlined),
-      selectedIcon: Icon(Icons.meeting_room_rounded),
-      label: 'Kamar',
-    ),
-    NavigationDestination(
-      icon: Icon(Icons.receipt_long_outlined),
-      selectedIcon: Icon(Icons.receipt_long_rounded),
-      label: 'Tagihan',
-    ),
-    NavigationDestination(
-      icon: Icon(Icons.build_outlined),
-      selectedIcon: Icon(Icons.build_rounded),
-      label: 'Keluhan',
-    ),
-    NavigationDestination(
-      icon: Icon(Icons.settings_outlined),
-      selectedIcon: Icon(Icons.settings_rounded),
-      label: 'Pengaturan',
-    ),
-  ];
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // Aktifkan listener Supabase Realtime selama sesi Pemilik berlangsung.
     ref.watch(kostRealtimeSyncProvider);
 
     final currentIndex = ref.watch(ownerTabIndexProvider).clamp(0, 4);
+    final metrics = ref.watch(ownerDashboardMetricsProvider);
+    final pendingInvoices = metrics.pendingVerificationInvoices.length;
+    final pendingTickets = metrics.pendingTickets.length;
 
     const pages = <Widget>[
       OwnerDashboardScreen(),
@@ -68,16 +43,44 @@ class OwnerMainShell extends ConsumerWidget {
     return Scaffold(
       body: NetworkStatusBanner(
         onRetry: () => ref.read(ownerDataControllerProvider).refreshAll(),
-        child: IndexedStack(
-          index: currentIndex,
+        child: AnimatedTabBody(
+          currentIndex: currentIndex,
           children: pages,
         ),
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: currentIndex,
-        onDestinationSelected: (index) =>
+      bottomNavigationBar: LuxuryBottomNav(
+        currentIndex: currentIndex,
+        onTap: (index) =>
             ref.read(ownerTabIndexProvider.notifier).state = index,
-        destinations: _destinations,
+        items: [
+          const LuxuryNavItem(
+            icon: Icons.grid_view_outlined,
+            selectedIcon: Icons.grid_view_rounded,
+            label: 'Beranda',
+          ),
+          const LuxuryNavItem(
+            icon: Icons.meeting_room_outlined,
+            selectedIcon: Icons.meeting_room_rounded,
+            label: 'Kamar',
+          ),
+          LuxuryNavItem(
+            icon: Icons.receipt_long_outlined,
+            selectedIcon: Icons.receipt_long_rounded,
+            label: 'Tagihan',
+            badgeCount: pendingInvoices,
+          ),
+          LuxuryNavItem(
+            icon: Icons.handyman_outlined,
+            selectedIcon: Icons.handyman_rounded,
+            label: 'Keluhan',
+            badgeCount: pendingTickets,
+          ),
+          const LuxuryNavItem(
+            icon: Icons.tune_outlined,
+            selectedIcon: Icons.tune_rounded,
+            label: 'Pengaturan',
+          ),
+        ],
       ),
     );
   }

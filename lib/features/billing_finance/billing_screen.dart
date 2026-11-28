@@ -391,11 +391,14 @@ class _InvoiceListTab extends StatelessWidget {
             const SizedBox(height: AppSpacing.sm),
         itemBuilder: (context, index) {
           final inv = invoices[index];
-          return _OwnerInvoiceCard(
-            invoice: inv,
-            kost: kost,
-            onTap: () => onTapInvoice(inv),
-            onSendWa: () => onSendWa(inv),
+          return FadeSlideIn(
+            index: index,
+            child: _OwnerInvoiceCard(
+              invoice: inv,
+              kost: kost,
+              onTap: () => onTapInvoice(inv),
+              onSendWa: () => onSendWa(inv),
+            ),
           );
         },
       ),
@@ -421,15 +424,25 @@ class _OwnerInvoiceCard extends StatelessWidget {
     final theme = Theme.of(context);
     final countdown = invoice.dueCountdown;
 
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.md),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
+    return PressableScale(
+      onTap: onTap,
+      child: Container(
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+          border: Border.all(color: const Color(0xFFECE6DC)),
+          boxShadow: AppShadows.card,
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -578,6 +591,8 @@ class _OwnerInvoiceCard extends StatelessWidget {
                 ],
               ),
             ],
+          ),
+        ),
           ),
         ),
       ),

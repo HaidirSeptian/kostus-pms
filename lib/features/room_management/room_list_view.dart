@@ -277,10 +277,14 @@ class _RoomListViewState extends ConsumerState<RoomListView> {
                             (context, index) {
                               final room = filtered[index];
                               final tenant = activeTenantMap[room.id];
-                              return _RoomGridCard(
-                                room: room,
-                                activeTenant: tenant,
-                                onTap: () => _openRoomDetailSheet(room, tenant),
+                              return FadeSlideIn(
+                                index: index,
+                                child: _RoomGridCard(
+                                  room: room,
+                                  activeTenant: tenant,
+                                  onTap: () =>
+                                      _openRoomDetailSheet(room, tenant),
+                                ),
                               );
                             },
                             childCount: filtered.length,
@@ -326,136 +330,157 @@ class _RoomGridCard extends StatelessWidget {
     final theme = Theme.of(context);
     final coverUrl = room.coverPhotoUrl;
 
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Banner Foto / Indikator Warna Status
-            SizedBox(
-              height: 78,
-              width: double.infinity,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  if (coverUrl != null)
-                    CachedNetworkImage(
-                      imageUrl: coverUrl,
-                      fit: BoxFit.cover,
-                      placeholder: (context, url) => ColoredBox(
-                        color: AppColors.tint(_statusColor, 0.12),
-                      ),
-                      errorWidget: (context, url, error) => _RoomBannerFallback(
-                        color: _statusColor,
-                        roomNumber: room.roomNumber,
-                      ),
-                    )
-                  else
-                    _RoomBannerFallback(
-                      color: _statusColor,
-                      roomNumber: room.roomNumber,
-                    ),
-                  // Strip warna status di tepi atas
-                  Positioned(
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    child: Container(height: 4, color: _statusColor),
-                  ),
-                  Positioned(
-                    top: 8,
-                    right: 8,
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: AppColors.surface.withValues(alpha: 0.94),
-                        borderRadius:
-                            BorderRadius.circular(AppSpacing.radiusXl),
-                      ),
-                      child: StatusBadge.room(room.status, dense: true),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-            // Detail Kamar
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.md),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Kamar ${room.roomNumber}',
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    Text(
-                      '${room.typeName} • ${room.floor}',
-                      style: theme.textTheme.bodySmall?.copyWith(fontSize: 11.5),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 6),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        '${CurrencyFormatter.format(room.priceMonthly)}/bln',
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          color: AppColors.primary,
-                          fontWeight: FontWeight.w800,
+    return PressableScale(
+      onTap: onTap,
+      child: Container(
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+          border: Border.all(color: const Color(0xFFECE6DC)),
+          boxShadow: AppShadows.card,
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onTap,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Banner Foto / Indikator Warna Status
+                SizedBox(
+                  height: 78,
+                  width: double.infinity,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      if (coverUrl != null)
+                        CachedNetworkImage(
+                          imageUrl: coverUrl,
+                          fit: BoxFit.cover,
+                          placeholder: (context, url) => ColoredBox(
+                            color: AppColors.tint(_statusColor, 0.12),
+                          ),
+                          errorWidget: (context, url, error) =>
+                              _RoomBannerFallback(
+                            color: _statusColor,
+                            roomNumber: room.roomNumber,
+                          ),
+                        )
+                      else
+                        _RoomBannerFallback(
+                          color: _statusColor,
+                          roomNumber: room.roomNumber,
                         ),
+                      // Strip warna status di tepi atas
+                      Positioned(
+                        top: 0,
+                        left: 0,
+                        right: 0,
+                        child: Container(height: 4, color: _statusColor),
                       ),
-                    ),
-                    const Spacer(),
-
-                    // Nama penghuni aktif atau ringkasan fasilitas
-                    if (room.isOccupied && activeTenant != null)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.tint(AppColors.primary, 0.08),
-                          borderRadius:
-                              BorderRadius.circular(AppSpacing.radiusSm),
-                        ),
-                        child: Row(
-                          children: [
-                            const Icon(
-                              Icons.person_rounded,
-                              size: 13,
-                              color: AppColors.primary,
-                            ),
-                            const SizedBox(width: 4),
-                            Expanded(
-                              child: Text(
-                                activeTenant!.fullName,
-                                style: theme.textTheme.labelSmall?.copyWith(
-                                  color: AppColors.primary,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
+                      Positioned(
+                        top: 8,
+                        right: 8,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: AppColors.surface.withValues(alpha: 0.95),
+                            borderRadius:
+                                BorderRadius.circular(AppSpacing.radiusXl),
+                            boxShadow: const [
+                              BoxShadow(
+                                color: Color(0x14000000),
+                                blurRadius: 6,
+                                offset: Offset(0, 2),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
+                          child: StatusBadge.room(room.status, dense: true),
                         ),
-                      )
-                    else
-                      _FacilityIconRow(facilities: room.facilities),
-                  ],
+                      ),
+                    ],
+                  ),
                 ),
-              ),
+
+                // Detail Kamar
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.all(AppSpacing.md),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Kamar ${room.roomNumber}',
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w800,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        Text(
+                          '${room.typeName} • ${room.floor}',
+                          style:
+                              theme.textTheme.bodySmall?.copyWith(fontSize: 11.5),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 6),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            '${CurrencyFormatter.format(room.priceMonthly)}/bln',
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              color: AppColors.primary,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                        const Spacer(),
+
+                        // Nama penghuni aktif atau ringkasan fasilitas
+                        if (room.isOccupied && activeTenant != null)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.tint(AppColors.primary, 0.09),
+                              borderRadius:
+                                  BorderRadius.circular(AppSpacing.radiusSm),
+                            ),
+                            child: Row(
+                              children: [
+                                const Icon(
+                                  Icons.person_rounded,
+                                  size: 13,
+                                  color: AppColors.primary,
+                                ),
+                                const SizedBox(width: 4),
+                                Expanded(
+                                  child: Text(
+                                    activeTenant!.fullName,
+                                    style: theme.textTheme.labelSmall?.copyWith(
+                                      color: AppColors.primary,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          )
+                        else
+                          _FacilityIconRow(facilities: room.facilities),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -471,13 +496,53 @@ class _RoomBannerFallback extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: AppColors.tint(color, 0.1),
-      padding: const EdgeInsets.only(left: AppSpacing.md, top: AppSpacing.sm),
-      alignment: Alignment.centerLeft,
-      child: Icon(
-        Icons.bed_outlined,
-        size: 32,
-        color: color.withValues(alpha: 0.45),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            AppColors.tint(color, 0.16),
+            AppColors.tint(color, 0.05),
+          ],
+        ),
+      ),
+      child: Stack(
+        children: [
+          Positioned(
+            right: -6,
+            bottom: -10,
+            child: Text(
+              roomNumber,
+              style: TextStyle(
+                fontSize: 42,
+                fontWeight: FontWeight.w900,
+                color: color.withValues(alpha: 0.10),
+                letterSpacing: -1.5,
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(
+              left: AppSpacing.md,
+              top: AppSpacing.sm,
+            ),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.65),
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                child: Icon(
+                  Icons.bed_rounded,
+                  size: 22,
+                  color: color.withValues(alpha: 0.8),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
