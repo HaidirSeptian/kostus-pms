@@ -6,6 +6,7 @@ import '../../shared/data/pms_exception.dart';
 import '../../shared/providers/auth_provider.dart';
 import '../../shared/widgets/empty_state_view.dart';
 import '../../shared/widgets/status_badge.dart';
+import '../billing_finance/billing_screen.dart';
 import '../room_management/rooms_and_tenants_hub_screen.dart';
 import 'owner_dashboard_screen.dart';
 
@@ -55,14 +56,7 @@ class OwnerMainShell extends ConsumerWidget {
     final pages = <Widget>[
       const OwnerDashboardScreen(),
       const RoomsAndTenantsHubScreen(),
-      const _OwnerSectionPlaceholder(
-        title: 'Tagihan & Keuangan',
-        subtitle: 'Tagihan massal, verifikasi bukti & laba rugi',
-        icon: Icons.receipt_long_rounded,
-        description:
-            'Terbitkan tagihan bulanan massal, verifikasi bukti transfer, '
-            'cetak kwitansi PDF, dan pantau laporan laba rugi.',
-      ),
+      const BillingScreen(),
       const _OwnerSectionPlaceholder(
         title: 'Keluhan & Perbaikan',
         subtitle: 'Tiket laporan kerusakan kamar',

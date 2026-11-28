@@ -16,6 +16,7 @@ import '../../shared/providers/core_providers.dart';
 import '../../shared/providers/owner_providers.dart';
 import '../../shared/widgets/widgets.dart';
 import '../auth/splash_screen.dart';
+import '../billing_finance/invoice_detail_owner_screen.dart';
 import '../room_management/room_form_screen.dart';
 import '../tenant_management/tenant_check_in_screen.dart';
 import 'owner_main_shell.dart';
@@ -227,8 +228,12 @@ class _OwnerDashboardScreenState extends ConsumerState<OwnerDashboardScreen> {
                       metrics: metrics,
                       kost: kost,
                       isLoading: isInitialLoading,
-                      onOpenBilling: () =>
-                          ref.read(ownerTabIndexProvider.notifier).state = 2,
+                      onOpenInvoice: (inv) => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) =>
+                              InvoiceDetailOwnerScreen(invoiceId: inv.id),
+                        ),
+                      ),
                       onOpenTickets: () =>
                           ref.read(ownerTabIndexProvider.notifier).state = 3,
                       onSendOverdueWa: (inv) {
@@ -773,7 +778,7 @@ class _UrgentActionsSection extends StatelessWidget {
     required this.metrics,
     required this.kost,
     required this.isLoading,
-    required this.onOpenBilling,
+    required this.onOpenInvoice,
     required this.onOpenTickets,
     required this.onSendOverdueWa,
   });
@@ -781,7 +786,7 @@ class _UrgentActionsSection extends StatelessWidget {
   final OwnerDashboardMetrics metrics;
   final KostProfile? kost;
   final bool isLoading;
-  final VoidCallback onOpenBilling;
+  final ValueChanged<InvoiceModel> onOpenInvoice;
   final VoidCallback onOpenTickets;
   final ValueChanged<InvoiceModel> onSendOverdueWa;
 
@@ -872,7 +877,7 @@ class _UrgentActionsSection extends StatelessWidget {
                       '${inv.tenantName ?? 'Penghuni'} • ${inv.periodLabel} • '
                       '${CurrencyFormatter.format(inv.remainingAmount)}',
                   badge: StatusBadge.invoice(inv.status, dense: true),
-                  onTap: onOpenBilling,
+                  onTap: () => onOpenInvoice(inv),
                 ),
                 const SizedBox(height: AppSpacing.sm),
               ],
@@ -896,7 +901,7 @@ class _UrgentActionsSection extends StatelessWidget {
                     ),
                     onPressed: () => onSendOverdueWa(inv),
                   ),
-                  onTap: onOpenBilling,
+                  onTap: () => onOpenInvoice(inv),
                 ),
                 const SizedBox(height: AppSpacing.sm),
               ],

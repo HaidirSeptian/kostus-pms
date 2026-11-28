@@ -12,6 +12,7 @@ import '../../shared/providers/auth_provider.dart';
 import '../../shared/providers/core_providers.dart';
 import '../../shared/providers/owner_providers.dart';
 import '../../shared/widgets/widgets.dart';
+import '../billing_finance/invoice_detail_owner_screen.dart';
 
 /// Halaman Detail Penghuni: profil, pratinjau Foto KTP privat (Signed URL),
 /// Kode Akses, riwayat tagihan, dan aksi Check-Out atomik (`check_out_tenant`).
@@ -442,54 +443,64 @@ class _TenantDetailScreenState extends ConsumerState<TenantDetailScreen> {
                     children: [
                       for (final inv in invoices) ...[
                         Card(
-                          child: Padding(
-                            padding: const EdgeInsets.all(AppSpacing.md),
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
+                          clipBehavior: Clip.antiAlias,
+                          child: InkWell(
+                            onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => InvoiceDetailOwnerScreen(
+                                  invoiceId: inv.id,
+                                ),
+                              ),
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.all(AppSpacing.md),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          inv.periodLabel,
+                                          style: theme.textTheme.titleSmall,
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          '${inv.invoiceNumber} • Tempo '
+                                          '${DateHelper.formatShort(inv.dueDate)}',
+                                          style: theme.textTheme.bodySmall,
+                                        ),
+                                        const SizedBox(height: 6),
+                                        StatusBadge.invoice(inv.status,
+                                            dense: true),
+                                      ],
+                                    ),
+                                  ),
+                                  Column(
+                                    crossAxisAlignment: CrossAxisAlignment.end,
                                     children: [
                                       Text(
-                                        inv.periodLabel,
-                                        style: theme.textTheme.titleSmall,
-                                      ),
-                                      const SizedBox(height: 2),
-                                      Text(
-                                        '${inv.invoiceNumber} • Tempo '
-                                        '${DateHelper.formatShort(inv.dueDate)}',
-                                        style: theme.textTheme.bodySmall,
-                                      ),
-                                      const SizedBox(height: 6),
-                                      StatusBadge.invoice(inv.status,
-                                          dense: true),
-                                    ],
-                                  ),
-                                ),
-                                Column(
-                                  crossAxisAlignment: CrossAxisAlignment.end,
-                                  children: [
-                                    Text(
-                                      CurrencyFormatter.format(inv.totalAmount),
-                                      style: theme.textTheme.titleSmall
-                                          ?.copyWith(
-                                        color: AppColors.primary,
-                                        fontWeight: FontWeight.w800,
-                                      ),
-                                    ),
-                                    if (inv.isPartial)
-                                      Text(
-                                        'Sisa ${CurrencyFormatter.format(inv.remainingAmount)}',
-                                        style: theme.textTheme.bodySmall
+                                        CurrencyFormatter.format(inv.totalAmount),
+                                        style: theme.textTheme.titleSmall
                                             ?.copyWith(
-                                          color: AppColors.info,
-                                          fontWeight: FontWeight.w600,
+                                          color: AppColors.primary,
+                                          fontWeight: FontWeight.w800,
                                         ),
                                       ),
-                                  ],
-                                ),
-                              ],
+                                      if (inv.isPartial)
+                                        Text(
+                                          'Sisa ${CurrencyFormatter.format(inv.remainingAmount)}',
+                                          style: theme.textTheme.bodySmall
+                                              ?.copyWith(
+                                            color: AppColors.info,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ),

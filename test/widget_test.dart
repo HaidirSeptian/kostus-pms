@@ -7,12 +7,17 @@ import 'package:kostus/core/constants/app_env.dart';
 import 'package:kostus/core/theme/app_theme.dart';
 import 'package:kostus/core/utils/currency_formatter.dart';
 import 'package:kostus/core/utils/date_helper.dart';
+import 'package:kostus/core/utils/finance_report_pdf_generator.dart';
+import 'package:kostus/core/utils/receipt_pdf_generator.dart';
 import 'package:kostus/core/utils/whatsapp_helper.dart';
 import 'package:kostus/features/auth/auth_gate.dart';
 import 'package:kostus/features/auth/auth_screen.dart';
 import 'package:kostus/features/auth/owner_onboarding_screen.dart';
 import 'package:kostus/features/auth/splash_screen.dart';
 import 'package:kostus/features/auth/tenant_claim_code_screen.dart';
+import 'package:kostus/features/billing_finance/billing_screen.dart';
+import 'package:kostus/features/billing_finance/finance_report_screen.dart';
+import 'package:kostus/features/billing_finance/invoice_detail_owner_screen.dart';
 import 'package:kostus/features/owner_dashboard/owner_dashboard_screen.dart';
 import 'package:kostus/features/owner_dashboard/owner_main_shell.dart';
 import 'package:kostus/features/room_management/room_form_screen.dart';
@@ -553,6 +558,191 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('Kode Akses Aplikasi Penghuni'), findsOneWidget);
         expect(find.text('KST-A4B9C2'), findsOneWidget);
+      },
+    );
+
+    test('Generator PDF Kwitansi & Laporan Laba Rugi menghasilkan dokumen PDF valid',
+        () async {
+      final paidInvoice = InvoiceModel(
+        id: 'inv-paid',
+        kostId: kostProfile.id,
+        tenantId: tenancy.id,
+        roomId: sampleRoomOccupied.id,
+        invoiceNumber: 'INV-202611-101-AA11',
+        periodLabel: 'November 2026',
+        billingYear: 2026,
+        billingMonth: 11,
+        rentAmount: 1500000,
+        electricityFee: 100000,
+        wifiFee: 50000,
+        paidAmount: 1650000,
+        dueDate: DateTime(2026, 11, 5),
+        status: InvoiceStatus.paid,
+        paymentMethod: PaymentMethod.transfer,
+        paidAt: DateTime(2026, 11, 4),
+        createdAt: now,
+        updatedAt: now,
+        tenantName: 'Andi Pratama',
+        tenantPhone: '081298765432',
+        roomNumber: '101',
+      );
+      final partialInvoice = paidInvoice.copyWith(
+        id: 'inv-dp',
+        invoiceNumber: 'INV-202611-101-BB22',
+        paidAmount: 500000,
+        status: InvoiceStatus.partial,
+      );
+      final sampleExpense = ExpenseModel(
+        id: 'exp-1',
+        kostId: kostProfile.id,
+        category: ExpenseCategory.electricity,
+        title: 'Token Listrik Koridor',
+        amount: 350000,
+        expenseDate: DateTime(2026, 11, 10),
+        notes: 'PLN Prabayar',
+        createdAt: now,
+      );
+
+      final receiptPaidBytes = await ReceiptPdfGenerator.buildBytes(
+        invoice: paidInvoice,
+        kost: kostProfile,
+      );
+      expect(receiptPaidBytes.length, greaterThan(500));
+      expect(String.fromCharCodes(receiptPaidBytes.take(5)), '%PDF-');
+
+      final receiptDpBytes = await ReceiptPdfGenerator.buildBytes(
+        invoice: partialInvoice,
+        kost: kostProfile,
+      );
+      expect(receiptDpBytes.length, greaterThan(500));
+      expect(String.fromCharCodes(receiptDpBytes.take(5)), '%PDF-');
+
+      final reportBytes = await FinanceReportPdfGenerator.buildBytes(
+        kost: kostProfile,
+        periodLabel: 'November 2026',
+        paidInvoices: [paidInvoice, partialInvoice],
+        expenses: [sampleExpense],
+      );
+      expect(reportBytes.length, greaterThan(500));
+      expect(String.fromCharCodes(reportBytes.take(5)), '%PDF-');
+    });
+
+    testWidgets(
+      'Modul Tagihan, Detail Verifikasi & Laporan Laba Rugi bebas overflow di layar 360dp',
+      (tester) async {
+        tester.view.physicalSize = const Size(360, 800);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        final pendingInvoice = InvoiceModel(
+          id: 'inv-pending',
+          kostId: kostProfile.id,
+          tenantId: tenancy.id,
+          roomId: sampleRoomOccupied.id,
+          invoiceNumber: 'INV-202611-101-CC33',
+          periodLabel: 'November 2026',
+          billingYear: 2026,
+          billingMonth: 11,
+          rentAmount: 1500000,
+          electricityFee: 100000,
+          paidAmount: 0,
+          dueDate: DateTime(2026, 11, 5),
+          status: InvoiceStatus.pendingVerification,
+          paymentMethod: PaymentMethod.transfer,
+          createdAt: now,
+          updatedAt: now,
+          tenantName: 'Andi Pratama',
+          tenantPhone: '081298765432',
+          roomNumber: '101',
+        );
+        final paidInvoice = InvoiceModel(
+          id: 'inv-paid-2',
+          kostId: kostProfile.id,
+          tenantId: tenancy.id,
+          roomId: sampleRoomOccupied.id,
+          invoiceNumber: 'INV-202610-101-DD44',
+          periodLabel: 'Oktober 2026',
+          billingYear: 2026,
+          billingMonth: 10,
+          rentAmount: 1500000,
+          paidAmount: 1500000,
+          dueDate: DateTime(2026, 10, 5),
+          status: InvoiceStatus.paid,
+          paymentMethod: PaymentMethod.qris,
+          paidAt: DateTime(2026, 11, 3),
+          createdAt: now,
+          updatedAt: now,
+          tenantName: 'Andi Pratama',
+          tenantPhone: '081298765432',
+          roomNumber: '101',
+        );
+        final expense = ExpenseModel(
+          id: 'exp-1',
+          kostId: kostProfile.id,
+          category: ExpenseCategory.maintenance,
+          title: 'Servis AC Kamar 101',
+          amount: 250000,
+          expenseDate: DateTime(2026, 11, 14),
+          createdAt: now,
+        );
+
+        final stage4Overrides = [
+          ...ownerDataOverrides(),
+          ownerInvoicesProvider.overrideWith(
+            (ref) async => [pendingInvoice, paidInvoice],
+          ),
+          ownerExpensesProvider.overrideWith((ref) async => [expense]),
+        ];
+
+        // 1. BillingScreen
+        await tester.pumpWidget(
+          ProviderScope(
+            key: const ValueKey('s4-billing'),
+            overrides: stage4Overrides,
+            child: MaterialApp(
+              theme: AppTheme.light,
+              home: const BillingScreen(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Buat Tagihan Massal'), findsOneWidget);
+        expect(find.text('Menunggu Verifikasi'), findsWidgets);
+        expect(find.text('Andi Pratama'), findsOneWidget);
+
+        // 2. InvoiceDetailOwnerScreen
+        await tester.pumpWidget(
+          ProviderScope(
+            key: const ValueKey('s4-invoice-detail'),
+            overrides: stage4Overrides,
+            child: MaterialApp(
+              theme: AppTheme.light,
+              home: InvoiceDetailOwnerScreen(invoiceId: pendingInvoice.id),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.scrollUntilVisible(find.text('Setujui Lunas Penuh'), 200);
+        expect(find.text('Setujui Lunas Penuh'), findsOneWidget);
+        expect(find.text('Catat Pembayaran Sebagian / DP'), findsOneWidget);
+
+        // 3. FinanceReportScreen
+        await tester.pumpWidget(
+          ProviderScope(
+            key: const ValueKey('s4-finance'),
+            overrides: stage4Overrides,
+            child: MaterialApp(
+              theme: AppTheme.light,
+              home: const FinanceReportScreen(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Laporan Laba Rugi'), findsOneWidget);
+        expect(find.text('Ekspor Laporan Laba Rugi PDF'), findsOneWidget);
+        await tester.scrollUntilVisible(find.text('Servis AC Kamar 101'), 200);
+        expect(find.text('Servis AC Kamar 101'), findsOneWidget);
       },
     );
   });
