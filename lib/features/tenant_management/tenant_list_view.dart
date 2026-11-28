@@ -250,7 +250,7 @@ class _TenantListCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-          border: Border.all(color: const Color(0xFFECE6DC)),
+          border: Border.all(color: AppColors.border),
           boxShadow: AppShadows.card,
         ),
         clipBehavior: Clip.antiAlias,

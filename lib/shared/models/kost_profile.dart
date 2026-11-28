@@ -20,9 +20,18 @@ class KostProfile {
     this.defaultElectricityFee = 0,
     this.defaultWaterFee = 0,
     this.defaultWifiFee = 0,
+    this.needsLegacyKosKuRename = false,
     required this.createdAt,
     required this.updatedAt,
   });
+
+  /// Normalisasi nama kost: mengubah teks lama `KosKu` menjadi `KostUs`.
+  static String normalizeKostName(String raw) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return 'KostUs';
+    if (trimmed.toLowerCase() == 'kosku') return 'KostUs';
+    return trimmed;
+  }
 
   final String id;
   final String ownerUserId;
@@ -42,6 +51,10 @@ class KostProfile {
   final int defaultElectricityFee;
   final int defaultWaterFee;
   final int defaultWifiFee;
+
+  /// Bernilai `true` jika nilai mentah di database masih tertulis `KosKu`
+  /// sehingga dapat diperbarui otomatis ke `KostUs`.
+  final bool needsLegacyKosKuRename;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -50,26 +63,31 @@ class KostProfile {
 
   bool get hasQris => qrisImageUrl != null && qrisImageUrl!.isNotEmpty;
 
-  factory KostProfile.fromJson(Map<String, dynamic> json) => KostProfile(
-        id: JsonParse.string(json['id']),
-        ownerUserId: JsonParse.string(json['owner_user_id']),
-        name: JsonParse.string(json['name']),
-        address: JsonParse.string(json['address']),
-        ownerName: JsonParse.string(json['owner_name']),
-        whatsappNumber: JsonParse.string(json['whatsapp_number']),
-        logoUrl: JsonParse.stringOrNull(json['logo_url']),
-        bankName: JsonParse.string(json['bank_name']),
-        bankAccountNumber: JsonParse.string(json['bank_account_number']),
-        bankAccountHolder: JsonParse.string(json['bank_account_holder']),
-        qrisImageUrl: JsonParse.stringOrNull(json['qris_image_url']),
-        rules: JsonParse.stringList(json['rules_json']),
-        lateFeePerDay: JsonParse.integer(json['late_fee_per_day']),
-        defaultElectricityFee: JsonParse.integer(json['default_electricity_fee']),
-        defaultWaterFee: JsonParse.integer(json['default_water_fee']),
-        defaultWifiFee: JsonParse.integer(json['default_wifi_fee']),
-        createdAt: JsonParse.timestamp(json['created_at']),
-        updatedAt: JsonParse.timestamp(json['updated_at']),
-      );
+  factory KostProfile.fromJson(Map<String, dynamic> json) {
+    final rawName = JsonParse.string(json['name']);
+    return KostProfile(
+      id: JsonParse.string(json['id']),
+      ownerUserId: JsonParse.string(json['owner_user_id']),
+      name: normalizeKostName(rawName),
+      address: JsonParse.string(json['address']),
+      ownerName: JsonParse.string(json['owner_name']),
+      whatsappNumber: JsonParse.string(json['whatsapp_number']),
+      logoUrl: JsonParse.stringOrNull(json['logo_url']),
+      bankName: JsonParse.string(json['bank_name']),
+      bankAccountNumber: JsonParse.string(json['bank_account_number']),
+      bankAccountHolder: JsonParse.string(json['bank_account_holder']),
+      qrisImageUrl: JsonParse.stringOrNull(json['qris_image_url']),
+      rules: JsonParse.stringList(json['rules_json']),
+      lateFeePerDay: JsonParse.integer(json['late_fee_per_day']),
+      defaultElectricityFee:
+          JsonParse.integer(json['default_electricity_fee']),
+      defaultWaterFee: JsonParse.integer(json['default_water_fee']),
+      defaultWifiFee: JsonParse.integer(json['default_wifi_fee']),
+      needsLegacyKosKuRename: rawName.trim().toLowerCase() == 'kosku',
+      createdAt: JsonParse.timestamp(json['created_at']),
+      updatedAt: JsonParse.timestamp(json['updated_at']),
+    );
+  }
 
   Map<String, dynamic> toJson() => {
         'id': id,

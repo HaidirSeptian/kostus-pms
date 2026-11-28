@@ -1,83 +1,83 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// Palet warna KostUs — Modern Minimalist Hospitality.
+/// Palet warna KostUs — bersih, tenang, dan proporsional.
 abstract final class AppColors {
   // Brand
-  static const Color primary = Color(0xFF0F3D3E); // Deep Midnight Teal
-  static const Color primaryLight = Color(0xFF1B5E60);
-  static const Color primaryDark = Color(0xFF072324);
-  static const Color accent = Color(0xFFD8A45E); // Warm Champagne Gold
-  static const Color accentDark = Color(0xFFB8823B);
-  static const Color accentLight = Color(0xFFF4E4CA);
+  static const Color primary = Color(0xFF0F3D3E);
+  static const Color primaryLight = Color(0xFF175658);
+  static const Color primaryDark = Color(0xFF092829);
+  static const Color accent = Color(0xFFC9964C);
+  static const Color accentDark = Color(0xFFA67632);
+  static const Color accentLight = Color(0xFFF3E6CF);
 
-  // Netral (kontras kartu putih lebih tegas di atas latar Warm Ivory)
-  static const Color background = Color(0xFFF4F1EA);
+  // Netral bersih (kontras alami antara latar & permukaan kartu putih)
+  static const Color background = Color(0xFFF6F6F4);
   static const Color surface = Color(0xFFFFFFFF);
-  static const Color surfaceSoft = Color(0xFFFAF8F4);
-  static const Color text = Color(0xFF152020);
-  static const Color textSecondary = Color(0xFF566565);
-  static const Color textMuted = Color(0xFF889696);
-  static const Color border = Color(0xFFE5DFD4);
-  static const Color divider = Color(0xFFEDE8DF);
+  static const Color surfaceSoft = Color(0xFFFAFAF8);
+  static const Color text = Color(0xFF111827);
+  static const Color textSecondary = Color(0xFF525E66);
+  static const Color textMuted = Color(0xFF84919A);
+  static const Color border = Color(0xFFE5E6E1);
+  static const Color divider = Color(0xFFEEEEEC);
 
   // Semantik
-  static const Color success = Color(0xFF187958); // Lunas / Tersedia
-  static const Color warning = Color(0xFFD97706); // Jatuh Tempo / Diproses
-  static const Color danger = Color(0xFFC83E3E); // Menunggak / Rusak
-  static const Color info = Color(0xFF2563EB); // Partial / DP
+  static const Color success = Color(0xFF15803D);
+  static const Color warning = Color(0xFFD97706);
+  static const Color danger = Color(0xFFDC2626);
+  static const Color info = Color(0xFF2563EB);
 
-  /// Warna latar lembut (tint) untuk badge/kartu berdasarkan warna semantik.
-  static Color tint(Color color, [double alpha = 0.12]) =>
+  /// Warna latar lembut (tint) untuk badge/ikon berdasarkan warna semantik.
+  static Color tint(Color color, [double alpha = 0.10]) =>
       color.withValues(alpha: alpha);
 }
 
-/// Bayangan lembut berlapis bergaya aplikasi perhotelan & fintech modern.
+/// Bayangan halus & natural (tidak berlebihan).
 abstract final class AppShadows {
   static const List<BoxShadow> card = [
     BoxShadow(
-      color: Color(0x0D0F3D3E),
-      blurRadius: 20,
-      offset: Offset(0, 8),
+      color: Color(0x080F172A),
+      blurRadius: 12,
+      offset: Offset(0, 3),
     ),
     BoxShadow(
-      color: Color(0x050F3D3E),
-      blurRadius: 4,
-      offset: Offset(0, 2),
+      color: Color(0x040F172A),
+      blurRadius: 2,
+      offset: Offset(0, 1),
     ),
   ];
 
   static const List<BoxShadow> elevated = [
     BoxShadow(
-      color: Color(0x1C0F3D3E),
-      blurRadius: 28,
-      offset: Offset(0, 12),
+      color: Color(0x120F172A),
+      blurRadius: 24,
+      offset: Offset(0, 8),
     ),
     BoxShadow(
-      color: Color(0x080F3D3E),
-      blurRadius: 6,
-      offset: Offset(0, 2),
+      color: Color(0x060F172A),
+      blurRadius: 4,
+      offset: Offset(0, 1),
     ),
   ];
 
   static const List<BoxShadow> bottomNav = [
     BoxShadow(
-      color: Color(0x140F3D3E),
-      blurRadius: 26,
-      offset: Offset(0, -6),
+      color: Color(0x0A0F172A),
+      blurRadius: 16,
+      offset: Offset(0, -3),
     ),
   ];
 
   static const List<BoxShadow> goldGlow = [
     BoxShadow(
-      color: Color(0x36D8A45E),
-      blurRadius: 18,
-      offset: Offset(0, 6),
+      color: Color(0x22C9964C),
+      blurRadius: 12,
+      offset: Offset(0, 4),
     ),
   ];
 }
 
-/// Konstanta jarak & radius agar tata letak konsisten.
+/// Konstanta jarak & radius agar tata letak rapi dan konsisten.
 abstract final class AppSpacing {
   static const double xs = 4;
   static const double sm = 8;
@@ -86,20 +86,22 @@ abstract final class AppSpacing {
   static const double xl = 24;
   static const double xxl = 32;
 
-  static const double radiusSm = 10;
-  static const double radiusMd = 14;
-  static const double radiusLg = 20;
-  static const double radiusXl = 28;
+  static const double radiusSm = 8;
+  static const double radiusMd = 12;
+  static const double radiusLg = 16;
+  static const double radiusXl = 22;
 }
 
-/// Tema aplikasi KostUs (font: Plus Jakarta Sans + transisi halaman halus).
+/// Tema aplikasi KostUs dengan pasangan font bersih & nyaman dibaca:
+/// - Heading & Angka Utama: **DM Sans** (proporsional, bulat rapi, tabular figures)
+/// - Teks UI, Label & Form: **Inter** (standar aplikasi finansial/properti modern)
 abstract final class AppTheme {
   static ThemeData get light {
     const colorScheme = ColorScheme(
       brightness: Brightness.light,
       primary: AppColors.primary,
       onPrimary: Colors.white,
-      primaryContainer: Color(0xFFD3E6E4),
+      primaryContainer: Color(0xFFD7EAE8),
       onPrimaryContainer: AppColors.primaryDark,
       secondary: AppColors.accent,
       onSecondary: AppColors.text,
@@ -115,48 +117,94 @@ abstract final class AppTheme {
       surfaceContainerLowest: AppColors.surface,
       surfaceContainerLow: AppColors.surfaceSoft,
       surfaceContainer: AppColors.background,
-      surfaceContainerHigh: Color(0xFFECE8E0),
-      surfaceContainerHighest: Color(0xFFE4DFD5),
+      surfaceContainerHigh: Color(0xFFEEEEEC),
+      surfaceContainerHighest: Color(0xFFE5E6E1),
       outline: AppColors.border,
       outlineVariant: AppColors.divider,
-      shadow: Color(0x1A0F3D3E),
+      shadow: Color(0x140F172A),
     );
 
-    final baseText = GoogleFonts.plusJakartaSansTextTheme(
+    final baseText = GoogleFonts.interTextTheme(
       ThemeData.light().textTheme,
     ).apply(bodyColor: AppColors.text, displayColor: AppColors.text);
 
+    const tabular = [FontFeature.tabularFigures()];
+
     final textTheme = baseText.copyWith(
-      headlineLarge: baseText.headlineLarge?.copyWith(
-        fontWeight: FontWeight.w800,
-        letterSpacing: -0.6,
-      ),
-      headlineMedium: baseText.headlineMedium?.copyWith(
-        fontWeight: FontWeight.w800,
+      headlineLarge: GoogleFonts.dmSans(
+        textStyle: baseText.headlineLarge,
+        fontSize: 28,
+        fontWeight: FontWeight.w700,
         letterSpacing: -0.5,
+        color: AppColors.text,
+        fontFeatures: tabular,
       ),
-      headlineSmall: baseText.headlineSmall?.copyWith(
-        fontWeight: FontWeight.w800,
+      headlineMedium: GoogleFonts.dmSans(
+        textStyle: baseText.headlineMedium,
+        fontSize: 24,
+        fontWeight: FontWeight.w700,
         letterSpacing: -0.4,
+        color: AppColors.text,
+        fontFeatures: tabular,
       ),
-      titleLarge: baseText.titleLarge?.copyWith(
+      headlineSmall: GoogleFonts.dmSans(
+        textStyle: baseText.headlineSmall,
+        fontSize: 20,
         fontWeight: FontWeight.w700,
         letterSpacing: -0.3,
+        color: AppColors.text,
+        fontFeatures: tabular,
+      ),
+      titleLarge: GoogleFonts.dmSans(
+        textStyle: baseText.titleLarge,
+        fontSize: 18.5,
+        fontWeight: FontWeight.w700,
+        letterSpacing: -0.25,
+        color: AppColors.text,
       ),
       titleMedium: baseText.titleMedium?.copyWith(
-        fontWeight: FontWeight.w700,
-        letterSpacing: -0.2,
-      ),
-      titleSmall: baseText.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-      labelLarge: baseText.labelLarge?.copyWith(fontWeight: FontWeight.w700),
-      labelMedium: baseText.labelMedium?.copyWith(fontWeight: FontWeight.w600),
-      bodyMedium: baseText.bodyMedium?.copyWith(
+        fontSize: 15.5,
+        fontWeight: FontWeight.w600,
+        letterSpacing: -0.15,
         color: AppColors.text,
-        height: 1.45,
+      ),
+      titleSmall: baseText.titleSmall?.copyWith(
+        fontSize: 14,
+        fontWeight: FontWeight.w600,
+        letterSpacing: -0.1,
+        color: AppColors.text,
+      ),
+      labelLarge: baseText.labelLarge?.copyWith(
+        fontSize: 14,
+        fontWeight: FontWeight.w600,
+        letterSpacing: -0.05,
+      ),
+      labelMedium: baseText.labelMedium?.copyWith(
+        fontSize: 12.5,
+        fontWeight: FontWeight.w500,
+        letterSpacing: 0,
+      ),
+      labelSmall: baseText.labelSmall?.copyWith(
+        fontSize: 11,
+        fontWeight: FontWeight.w500,
+        letterSpacing: 0,
+      ),
+      bodyLarge: baseText.bodyLarge?.copyWith(
+        fontSize: 15,
+        fontWeight: FontWeight.w400,
+        height: 1.5,
+      ),
+      bodyMedium: baseText.bodyMedium?.copyWith(
+        fontSize: 13.5,
+        fontWeight: FontWeight.w400,
+        color: AppColors.text,
+        height: 1.5,
       ),
       bodySmall: baseText.bodySmall?.copyWith(
+        fontSize: 12,
+        fontWeight: FontWeight.w400,
         color: AppColors.textSecondary,
-        height: 1.4,
+        height: 1.45,
       ),
     );
 
@@ -178,7 +226,7 @@ abstract final class AppTheme {
       textTheme: textTheme,
       primaryTextTheme: textTheme,
       dividerColor: AppColors.divider,
-      splashFactory: InkSparkle.splashFactory,
+      splashFactory: InkRipple.splashFactory,
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {
           TargetPlatform.android: ZoomPageTransitionsBuilder(),
@@ -189,91 +237,89 @@ abstract final class AppTheme {
         },
       ),
       appBarTheme: AppBarTheme(
-        backgroundColor: AppColors.background,
+        backgroundColor: AppColors.surface,
         foregroundColor: AppColors.text,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0.5,
         centerTitle: false,
-        titleTextStyle: textTheme.titleLarge?.copyWith(fontSize: 19),
+        titleTextStyle: textTheme.titleLarge?.copyWith(fontSize: 18),
       ),
       cardTheme: CardThemeData(
         color: AppColors.surface,
         surfaceTintColor: Colors.transparent,
-        shadowColor: const Color(0x220F3D3E),
-        elevation: 2,
+        shadowColor: const Color(0x100F172A),
+        elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-          side: const BorderSide(color: Color(0xFFECE7DD), width: 1),
+          side: const BorderSide(color: AppColors.border, width: 1),
         ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           backgroundColor: AppColors.primary,
           foregroundColor: Colors.white,
-          elevation: 2,
-          shadowColor: const Color(0x380F3D3E),
-          minimumSize: const Size(64, 52),
+          elevation: 0,
+          minimumSize: const Size(64, 48),
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
           shape: roundedMd,
-          textStyle: textTheme.labelLarge?.copyWith(fontSize: 15),
+          textStyle: textTheme.labelLarge,
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           backgroundColor: AppColors.primary,
           foregroundColor: Colors.white,
-          elevation: 1.5,
-          shadowColor: const Color(0x330F3D3E),
-          minimumSize: const Size(64, 52),
+          elevation: 0,
+          minimumSize: const Size(64, 48),
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
           shape: roundedMd,
-          textStyle: textTheme.labelLarge?.copyWith(fontSize: 15),
+          textStyle: textTheme.labelLarge,
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.primary,
+          foregroundColor: AppColors.text,
           backgroundColor: AppColors.surface,
-          minimumSize: const Size(64, 50),
+          minimumSize: const Size(64, 48),
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-          side: const BorderSide(color: AppColors.border, width: 1.4),
+          side: const BorderSide(color: AppColors.border, width: 1),
           shape: roundedMd,
-          textStyle: textTheme.labelLarge?.copyWith(fontSize: 14.5),
+          textStyle: textTheme.labelLarge,
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           foregroundColor: AppColors.primary,
-          textStyle: textTheme.labelLarge,
+          textStyle: textTheme.labelLarge?.copyWith(fontSize: 13.5),
         ),
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
-        elevation: 4,
-        highlightElevation: 8,
+        elevation: 2,
+        highlightElevation: 4,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(14),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: AppColors.surface,
+        fillColor: AppColors.surfaceSoft,
         contentPadding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.lg,
-          vertical: 15,
+          horizontal: 14,
+          vertical: 14,
         ),
         border: inputBorder(AppColors.border),
         enabledBorder: inputBorder(AppColors.border),
-        focusedBorder: inputBorder(AppColors.primary, 1.8),
+        focusedBorder: inputBorder(AppColors.primary, 1.5),
         errorBorder: inputBorder(AppColors.danger),
-        focusedErrorBorder: inputBorder(AppColors.danger, 1.8),
+        focusedErrorBorder: inputBorder(AppColors.danger, 1.5),
         labelStyle:
             textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary),
         hintStyle: textTheme.bodyMedium?.copyWith(color: AppColors.textMuted),
-        prefixIconColor: AppColors.primary,
+        prefixIconColor: AppColors.textSecondary,
         suffixIconColor: AppColors.textSecondary,
       ),
       chipTheme: ChipThemeData(
@@ -287,28 +333,25 @@ abstract final class AppTheme {
             textTheme.labelMedium?.copyWith(color: Colors.white),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppSpacing.radiusXl),
+          borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
         ),
       ),
       tabBarTheme: TabBarThemeData(
         labelColor: AppColors.primary,
         unselectedLabelColor: AppColors.textSecondary,
         indicatorColor: AppColors.primary,
-        indicatorSize: TabBarIndicatorSize.tab,
+        indicatorSize: TabBarIndicatorSize.label,
         dividerColor: AppColors.divider,
         labelStyle: textTheme.labelLarge?.copyWith(fontSize: 13.5),
-        unselectedLabelStyle: textTheme.labelLarge?.copyWith(
-          fontSize: 13.5,
-          fontWeight: FontWeight.w500,
-        ),
+        unselectedLabelStyle: textTheme.labelMedium?.copyWith(fontSize: 13.5),
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: AppColors.surface,
         surfaceTintColor: Colors.transparent,
-        elevation: 8,
-        shadowColor: const Color(0x330F3D3E),
+        elevation: 6,
+        shadowColor: const Color(0x1F0F172A),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppSpacing.radiusXl),
+          borderRadius: BorderRadius.circular(20),
         ),
         titleTextStyle: textTheme.titleLarge,
         contentTextStyle: textTheme.bodyMedium,
@@ -317,17 +360,17 @@ abstract final class AppTheme {
         backgroundColor: AppColors.surface,
         surfaceTintColor: Colors.transparent,
         showDragHandle: true,
-        elevation: 12,
+        elevation: 8,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(
-            top: Radius.circular(AppSpacing.radiusXl),
+            top: Radius.circular(22),
           ),
         ),
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: AppColors.primaryDark,
-        elevation: 6,
+        backgroundColor: AppColors.text,
+        elevation: 4,
         contentTextStyle: textTheme.bodyMedium?.copyWith(color: Colors.white),
         shape: roundedMd,
       ),

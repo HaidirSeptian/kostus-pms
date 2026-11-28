@@ -235,7 +235,7 @@ class LuxuryBottomNav extends StatelessWidget {
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
           child: Row(
             children: [
               for (var i = 0; i < items.length; i++)
@@ -287,51 +287,48 @@ class _LuxuryNavTileState extends State<_LuxuryNavTile> {
         widget.onTap();
       },
       child: AnimatedScale(
-        scale: _pressed ? 0.91 : 1.0,
+        scale: _pressed ? 0.92 : 1.0,
         duration: const Duration(milliseconds: 140),
-        curve: Curves.easeOutBack,
+        curve: Curves.easeOutCubic,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 2),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              // Garis aksen atas yang halus saat tab aktif
               AnimatedContainer(
-                duration: const Duration(milliseconds: 240),
+                duration: const Duration(milliseconds: 220),
                 curve: Curves.easeOutCubic,
-                padding: EdgeInsets.symmetric(
-                  horizontal: selected ? 16 : 12,
-                  vertical: 6,
+                width: selected ? 20 : 0,
+                height: 2.5,
+                margin: const EdgeInsets.only(bottom: 5),
+                decoration: BoxDecoration(
+                  color: selected ? AppColors.primary : Colors.transparent,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                curve: Curves.easeOutCubic,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 4,
                 ),
                 decoration: BoxDecoration(
                   color: selected
-                      ? AppColors.primary
+                      ? AppColors.tint(AppColors.primary, 0.10)
                       : Colors.transparent,
-                  borderRadius: BorderRadius.circular(20),
-                  boxShadow: selected
-                      ? const [
-                          BoxShadow(
-                            color: Color(0x2E0F3D3E),
-                            blurRadius: 10,
-                            offset: Offset(0, 4),
-                          ),
-                        ]
-                      : null,
+                  borderRadius: BorderRadius.circular(12),
                 ),
                 child: Stack(
                   clipBehavior: Clip.none,
                   children: [
-                    AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 200),
-                      transitionBuilder: (child, anim) =>
-                          ScaleTransition(scale: anim, child: child),
-                      child: Icon(
-                        selected ? widget.item.selectedIcon : widget.item.icon,
-                        key: ValueKey<bool>(selected),
-                        size: 21,
-                        color: selected
-                            ? AppColors.accentLight
-                            : AppColors.textSecondary,
-                      ),
+                    Icon(
+                      selected ? widget.item.selectedIcon : widget.item.icon,
+                      size: 21,
+                      color: selected
+                          ? AppColors.primary
+                          : AppColors.textMuted,
                     ),
                     if (widget.item.badgeCount > 0)
                       Positioned(
@@ -357,7 +354,7 @@ class _LuxuryNavTileState extends State<_LuxuryNavTile> {
                             style: const TextStyle(
                               color: Colors.white,
                               fontSize: 9.5,
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                         ),
@@ -365,7 +362,7 @@ class _LuxuryNavTileState extends State<_LuxuryNavTile> {
                   ],
                 ),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 3),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 2),
                 child: FittedBox(
@@ -376,10 +373,10 @@ class _LuxuryNavTileState extends State<_LuxuryNavTile> {
                     style: theme.textTheme.labelSmall?.copyWith(
                       fontSize: 11,
                       fontWeight:
-                          selected ? FontWeight.w800 : FontWeight.w600,
+                          selected ? FontWeight.w600 : FontWeight.w500,
                       color: selected
                           ? AppColors.primary
-                          : AppColors.textSecondary,
+                          : AppColors.textMuted,
                     ),
                   ),
                 ),

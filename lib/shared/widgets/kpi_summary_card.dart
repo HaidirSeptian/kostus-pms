@@ -3,8 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_theme.dart';
 import 'motion_widgets.dart';
 
-/// Kartu KPI Bento modern untuk Dashboard (dilengkapi bayangan berlapis,
-/// aksen glow sudut, progress bar animasi, dan efek pegas saat diklik).
+/// Kartu ringkasan metrik (KPI) yang bersih, rapi, dan proporsional.
 class KpiSummaryCard extends StatelessWidget {
   const KpiSummaryCard({
     super.key,
@@ -37,27 +36,16 @@ class KpiSummaryCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-          border: Border.all(color: const Color(0xFFECE6DC)),
+          border: Border.all(color: AppColors.border),
           boxShadow: AppShadows.card,
         ),
         clipBehavior: Clip.antiAlias,
-        child: Stack(
-          children: [
-            // Ornamen lingkaran cahaya halus di sudut kanan atas
-            Positioned(
-              right: -20,
-              top: -20,
-              child: Container(
-                width: 78,
-                height: 78,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: color.withValues(alpha: 0.06),
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(14),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.all(15),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
@@ -65,39 +53,20 @@ class KpiSummaryCard extends StatelessWidget {
                   Row(
                     children: [
                       Container(
-                        width: 38,
-                        height: 38,
+                        width: 34,
+                        height: 34,
                         decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: [
-                              color.withValues(alpha: 0.18),
-                              color.withValues(alpha: 0.08),
-                            ],
-                          ),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: color.withValues(alpha: 0.2),
-                          ),
+                          color: AppColors.tint(color, 0.10),
+                          borderRadius: BorderRadius.circular(9),
                         ),
-                        child: Icon(icon, size: 19, color: color),
+                        child: Icon(icon, size: 18, color: color),
                       ),
                       const Spacer(),
                       if (onTap != null)
-                        Container(
-                          width: 26,
-                          height: 26,
-                          decoration: BoxDecoration(
-                            color: AppColors.surfaceSoft,
-                            shape: BoxShape.circle,
-                            border: Border.all(color: AppColors.divider),
-                          ),
-                          child: const Icon(
-                            Icons.arrow_outward_rounded,
-                            size: 14,
-                            color: AppColors.textSecondary,
-                          ),
+                        const Icon(
+                          Icons.chevron_right_rounded,
+                          size: 18,
+                          color: AppColors.textMuted,
                         ),
                     ],
                   ),
@@ -113,7 +82,7 @@ class KpiSummaryCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   if (isLoading)
-                    const _SkeletonLine(widthFactor: 0.7, height: 24)
+                    const _SkeletonLine(widthFactor: 0.7, height: 22)
                   else
                     FittedBox(
                       fit: BoxFit.scaleDown,
@@ -122,28 +91,28 @@ class KpiSummaryCard extends StatelessWidget {
                         value,
                         style: theme.textTheme.headlineSmall?.copyWith(
                           color: AppColors.text,
-                          fontSize: 21,
-                          fontWeight: FontWeight.w800,
+                          fontSize: 20,
+                          fontWeight: FontWeight.w700,
                         ),
                         maxLines: 1,
                       ),
                     ),
                   if (progress != null && !isLoading) ...[
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 9),
                     TweenAnimationBuilder<double>(
                       tween: Tween<double>(
                         begin: 0,
                         end: progress!.clamp(0.0, 1.0),
                       ),
-                      duration: const Duration(milliseconds: 650),
+                      duration: const Duration(milliseconds: 550),
                       curve: Curves.easeOutCubic,
-                      builder: (context, animatedValue, _) => ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
+                      builder: (context, animatedValue, child) => ClipRRect(
+                        borderRadius: BorderRadius.circular(6),
                         child: LinearProgressIndicator(
                           value: animatedValue,
-                          minHeight: 6,
+                          minHeight: 5,
                           color: color,
-                          backgroundColor: AppColors.tint(color, 0.13),
+                          backgroundColor: AppColors.tint(color, 0.12),
                         ),
                       ),
                     ),
@@ -166,7 +135,7 @@ class KpiSummaryCard extends StatelessWidget {
                 ],
               ),
             ),
-          ],
+          ),
         ),
       ),
     );

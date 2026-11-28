@@ -41,11 +41,23 @@ class _OwnerDashboardScreenState extends ConsumerState<OwnerDashboardScreen> {
   }
 
   /// Otomatis panggil RPC `refresh_overdue_invoices(kostId)` saat Dashboard
-  /// dibuka agar status menunggak & denda keterlambatan selalu akurat.
+  /// dibuka agar status menunggak & denda keterlambatan selalu akurat,
+  /// sekaligus memperbarui nama lama `KosKu` menjadi `KostUs` bila diperlukan.
   Future<void> _syncOverdueOnOpen() async {
-    final kostId = ref.read(ownerKostIdProvider);
+    final kost = ref.read(currentKostProfileProvider);
+    final kostId = kost?.id ?? ref.read(ownerKostIdProvider);
     if (kostId == null || _lastSyncedKostId == kostId) return;
     _lastSyncedKostId = kostId;
+
+    if (kost != null && kost.needsLegacyKosKuRename) {
+      try {
+        await ref
+            .read(pmsRepositoryProvider)
+            .updateKostFields(kost.id, {'name': 'KostUs'});
+        await ref.read(authControllerProvider).refreshSessionContext();
+      } catch (_) {}
+    }
+
     try {
       final updatedCount =
           await ref.read(pmsRepositoryProvider).refreshOverdueInvoices(kostId);
@@ -215,64 +227,9 @@ class _OwnerDashboardScreenState extends ConsumerState<OwnerDashboardScreen> {
                 ),
                 sliver: SliverList(
                   delegate: SliverChildListDelegate([
-                    // Label Seksi Ringkasan
-                    FadeSlideIn(
-                      index: 0,
-                      child: Padding(
-                        padding: const EdgeInsets.only(bottom: AppSpacing.md),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                'Ringkasan Operasional',
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .titleMedium
-                                    ?.copyWith(fontWeight: FontWeight.w800),
-                              ),
-                            ),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 4,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppColors.tint(AppColors.success, 0.12),
-                                borderRadius: BorderRadius.circular(20),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Container(
-                                    width: 7,
-                                    height: 7,
-                                    decoration: const BoxDecoration(
-                                      color: AppColors.success,
-                                      shape: BoxShape.circle,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Text(
-                                    'Realtime Aktif',
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .labelSmall
-                                        ?.copyWith(
-                                          color: AppColors.success,
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-
                     // 4 Kartu KPI Nyata
                     FadeSlideIn(
-                      index: 1,
+                      index: 0,
                       child: _KpiGridSection(
                         metrics: metrics,
                         currentMonthName: currentMonthName,
@@ -283,21 +240,21 @@ class _OwnerDashboardScreenState extends ConsumerState<OwnerDashboardScreen> {
                             ref.read(ownerTabIndexProvider.notifier).state = 2,
                       ),
                     ),
-                    const SizedBox(height: AppSpacing.xl),
+                    const SizedBox(height: AppSpacing.lg),
 
                     // Grafik Arus Kas 6 Bulan Terakhir (fl_chart)
                     FadeSlideIn(
-                      index: 2,
+                      index: 1,
                       child: _CashflowChartCard(
                         metrics: metrics,
                         isLoading: isInitialLoading,
                       ),
                     ),
-                    const SizedBox(height: AppSpacing.xl),
+                    const SizedBox(height: AppSpacing.lg),
 
                     // Bagian "Perlu Tindakan Segera"
                     FadeSlideIn(
-                      index: 3,
+                      index: 2,
                       child: _UrgentActionsSection(
                         metrics: metrics,
                         kost: kost,
@@ -348,294 +305,167 @@ class _DashboardHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final logoUrl = kost?.logoUrl;
+    final displayTitle = kost == null
+        ? 'KostUs'
+        : KostProfile.normalizeKostName(kost!.name);
 
     return Container(
       decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Color(0xFF062021),
-            AppColors.primary,
-            AppColors.primaryLight,
-          ],
-          stops: [0.0, 0.62, 1.0],
-        ),
+        color: AppColors.primary,
         borderRadius: BorderRadius.vertical(
-          bottom: Radius.circular(30),
+          bottom: Radius.circular(22),
         ),
-        boxShadow: AppShadows.elevated,
       ),
-      clipBehavior: Clip.antiAlias,
-      child: Stack(
-        children: [
-          // Ornamen cahaya dekoratif agar header tampil mewah & berdimensi
-          Positioned(
-            right: -38,
-            top: -34,
-            child: IgnorePointer(
-              child: Container(
-                width: 150,
-                height: 150,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    colors: [
-                      AppColors.accent.withValues(alpha: 0.24),
-                      AppColors.accent.withValues(alpha: 0.0),
-                    ],
-                  ),
-                ),
-              ),
-            ),
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.lg,
+            14,
+            AppSpacing.lg,
+            20,
           ),
-          Positioned(
-            left: -28,
-            bottom: -44,
-            child: IgnorePointer(
-              child: Container(
-                width: 130,
-                height: 130,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    colors: [
-                      Colors.white.withValues(alpha: 0.10),
-                      Colors.white.withValues(alpha: 0.0),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-          SafeArea(
-            bottom: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.lg,
-                AppSpacing.md,
-                AppSpacing.lg,
-                AppSpacing.xl,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
                 children: [
-                  // Baris Identitas Aplikasi KostUs (membedakan jelas Nama Aplikasi vs Nama Properti Kost)
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                            color: AppColors.accent.withValues(alpha: 0.55),
+                  Container(
+                    width: 46,
+                    height: 46,
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.circular(13),
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: (logoUrl != null && logoUrl.isNotEmpty)
+                        ? CachedNetworkImage(
+                            imageUrl: logoUrl,
+                            fit: BoxFit.cover,
+                            placeholder: (context, url) => const Center(
+                              child: SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(strokeWidth: 2),
+                              ),
+                            ),
+                            errorWidget: (context, url, error) =>
+                                const KostUsBrandLogo(size: 46),
+                          )
+                        : const Padding(
+                            padding: EdgeInsets.all(6),
+                            child: KostUsBrandLogo(size: 34),
                           ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          displayTitle,
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 19,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Container(
-                              width: 7,
-                              height: 7,
-                              decoration: const BoxDecoration(
-                                color: AppColors.accent,
-                                shape: BoxShape.circle,
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            Text(
-                              'KostUs',
-                              style: theme.textTheme.labelMedium?.copyWith(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 0.4,
-                              ),
-                            ),
-                          ],
+                        const SizedBox(height: 2),
+                        Text(
+                          'Halo, $ownerName · $periodLabel',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: Colors.white.withValues(alpha: 0.78),
+                            fontSize: 12.5,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
-                      ),
-                      const Spacer(),
-                      Flexible(
+                      ],
+                    ),
+                  ),
+                  if (onEditKost != null)
+                    PressableScale(
+                      pressedScale: 0.92,
+                      onTap: onEditKost,
+                      child: Tooltip(
+                        message: 'Pengaturan Profil Kost',
                         child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 4,
-                          ),
+                          width: 36,
+                          height: 36,
                           decoration: BoxDecoration(
-                            color: AppColors.accent.withValues(alpha: 0.18),
-                            borderRadius: BorderRadius.circular(20),
+                            color: Colors.white.withValues(alpha: 0.10),
+                            borderRadius: BorderRadius.circular(10),
                             border: Border.all(
-                              color: AppColors.accent.withValues(alpha: 0.4),
+                              color: Colors.white.withValues(alpha: 0.14),
                             ),
                           ),
-                          child: Text(
-                            periodLabel,
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: AppColors.accentLight,
-                              fontWeight: FontWeight.w700,
-                              fontSize: 10.5,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                          child: const Icon(
+                            Icons.edit_outlined,
+                            size: 17,
+                            color: Colors.white,
                           ),
                         ),
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: AppSpacing.md),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 16),
 
-                  Row(
-                    children: [
-                      // Logo Kost dengan bingkai Champagne Gold
-                      Container(
-                        width: 54,
-                        height: 54,
-                        decoration: BoxDecoration(
-                          color: AppColors.surface,
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(
-                            color: AppColors.accent.withValues(alpha: 0.85),
-                            width: 1.8,
-                          ),
-                          boxShadow: const [
-                            BoxShadow(
-                              color: Color(0x33000000),
-                              blurRadius: 12,
-                              offset: Offset(0, 4),
-                            ),
-                          ],
-                        ),
-                        clipBehavior: Clip.antiAlias,
-                        child: (logoUrl != null && logoUrl.isNotEmpty)
-                            ? CachedNetworkImage(
-                                imageUrl: logoUrl,
-                                fit: BoxFit.cover,
-                                placeholder: (context, url) => const Center(
-                                  child: SizedBox(
-                                    width: 18,
-                                    height: 18,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                    ),
-                                  ),
-                                ),
-                                errorWidget: (context, url, error) =>
-                                    const KostUsBrandLogo(size: 54),
-                              )
-                            : const Padding(
-                                padding: EdgeInsets.all(7),
-                                child: KostUsBrandLogo(size: 40),
-                              ),
-                      ),
-                      const SizedBox(width: AppSpacing.md),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'PROPERTI KOST ANDA',
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                color: AppColors.accentLight,
-                                fontWeight: FontWeight.w700,
-                                fontSize: 10,
-                                letterSpacing: 0.8,
-                              ),
-                            ),
-                            const SizedBox(height: 1),
-                            Row(
-                              children: [
-                                Flexible(
-                                  child: Text(
-                                    kost?.name ?? 'Kost Saya',
-                                    style: theme.textTheme.titleLarge?.copyWith(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.w800,
-                                      fontSize: 20,
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                                if (onEditKost != null) ...[
-                                  const SizedBox(width: 6),
-                                  PressableScale(
-                                    pressedScale: 0.9,
-                                    onTap: onEditKost,
-                                    child: Tooltip(
-                                      message: 'Ubah Nama & Profil Kost',
-                                      child: Container(
-                                        padding: const EdgeInsets.all(4),
-                                        decoration: BoxDecoration(
-                                          color: Colors.white
-                                              .withValues(alpha: 0.14),
-                                          borderRadius:
-                                              BorderRadius.circular(8),
-                                        ),
-                                        child: const Icon(
-                                          Icons.edit_outlined,
-                                          size: 14,
-                                          color: AppColors.accentLight,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ],
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              'Halo, $ownerName',
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: Colors.white.withValues(alpha: 0.84),
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
+              // Bar 3 Aksi Cepat yang serasi, bersih, dan tidak terpotong
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.09),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.13),
                   ),
-                  const SizedBox(height: AppSpacing.lg),
-
-                  // Dock 3 Aksi Cepat Simetris (tidak terpotong di layar sempit)
-                  Row(
+                ),
+                child: IntrinsicHeight(
+                  child: Row(
                     children: [
                       Expanded(
                         child: _QuickActionTile(
-                          icon: Icons.add_home_work_rounded,
+                          icon: Icons.add_home_work_outlined,
                           label: 'Tambah Kamar',
-                          highlighted: true,
                           onTap: onAddRoom,
                         ),
                       ),
-                      const SizedBox(width: AppSpacing.sm),
+                      VerticalDivider(
+                        width: 1,
+                        indent: 6,
+                        endIndent: 6,
+                        color: Colors.white.withValues(alpha: 0.14),
+                      ),
                       Expanded(
                         child: _QuickActionTile(
-                          icon: Icons.person_add_alt_1_rounded,
+                          icon: Icons.person_add_alt_1_outlined,
                           label: 'Check-In',
                           onTap: onCheckIn,
                         ),
                       ),
-                      const SizedBox(width: AppSpacing.sm),
+                      VerticalDivider(
+                        width: 1,
+                        indent: 6,
+                        endIndent: 6,
+                        color: Colors.white.withValues(alpha: 0.14),
+                      ),
                       Expanded(
                         child: _QuickActionTile(
-                          icon: Icons.receipt_long_rounded,
+                          icon: Icons.receipt_long_outlined,
                           label: 'Buat Tagihan',
                           onTap: onGenerateInvoices,
                         ),
                       ),
                     ],
                   ),
-                ],
+                ),
               ),
-            ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -646,13 +476,11 @@ class _QuickActionTile extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.onTap,
-    this.highlighted = false,
   });
 
   final IconData icon;
   final String label;
   final VoidCallback onTap;
-  final bool highlighted;
 
   @override
   Widget build(BuildContext context) {
@@ -660,56 +488,33 @@ class _QuickActionTile extends StatelessWidget {
     return PressableScale(
       pressedScale: 0.94,
       onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 11),
-        decoration: BoxDecoration(
-          gradient: highlighted
-              ? const LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [ Color(0xFFE5B774), AppColors.accent ],
-                )
-              : null,
-          color: highlighted ? null : Colors.white.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(15),
-          border: Border.all(
-            color: highlighted
-                ? AppColors.accentLight.withValues(alpha: 0.8)
-                : Colors.white.withValues(alpha: 0.2),
-          ),
-          boxShadow: highlighted ? AppShadows.goldGlow : null,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(7),
-              decoration: BoxDecoration(
-                color: highlighted
-                    ? AppColors.primaryDark.withValues(alpha: 0.12)
-                    : Colors.white.withValues(alpha: 0.14),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(
-                icon,
-                size: 18,
-                color: highlighted ? AppColors.primaryDark : Colors.white,
-              ),
-            ),
-            const SizedBox(height: 6),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                label,
-                maxLines: 1,
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: highlighted ? AppColors.primaryDark : Colors.white,
-                  fontWeight: FontWeight.w800,
-                  fontSize: 11.5,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(10),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 20, color: AppColors.accentLight),
+                const SizedBox(height: 5),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 11.5,
+                    ),
+                  ),
                 ),
-              ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -768,7 +573,7 @@ class _KpiGridSection extends StatelessWidget {
         title: 'Menunggu Verifikasi',
         value: '${metrics.pendingVerificationInvoices.length} Bukti',
         subtitle: metrics.pendingVerificationInvoices.isEmpty
-            ? 'Semua bukti sudah diperiksa'
+            ? 'Semua terverifikasi'
             : 'Perlu dicek & disetujui',
         icon: Icons.fact_check_rounded,
         color: metrics.pendingVerificationInvoices.isNotEmpty
@@ -841,7 +646,7 @@ class _CashflowChartCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-        border: Border.all(color: const Color(0xFFECE6DC)),
+        border: Border.all(color: AppColors.border),
         boxShadow: AppShadows.card,
       ),
       padding: const EdgeInsets.all(AppSpacing.lg),
@@ -1141,25 +946,23 @@ class _CashflowEmptyPreview extends StatelessWidget {
             vertical: 10,
           ),
           decoration: BoxDecoration(
-            color: AppColors.tint(AppColors.accent, 0.14),
+            color: AppColors.surfaceSoft,
             borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-            border: Border.all(
-              color: AppColors.accent.withValues(alpha: 0.35),
-            ),
+            border: Border.all(color: AppColors.border),
           ),
           child: Row(
             children: [
               const Icon(
-                Icons.auto_graph_rounded,
-                size: 20,
-                color: AppColors.accentDark,
+                Icons.info_outline_rounded,
+                size: 18,
+                color: AppColors.textSecondary,
               ),
               const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: Text(
-                  'Belum ada arus kas. Grafik terisi otomatis setelah ada tagihan lunas atau pengeluaran.',
+                  'Belum ada transaksi. Grafik terisi otomatis saat ada tagihan lunas atau pengeluaran.',
                   style: theme.textTheme.bodySmall?.copyWith(
-                    color: AppColors.text,
+                    color: AppColors.textSecondary,
                     fontSize: 12,
                   ),
                 ),

@@ -12,11 +12,7 @@ import 'splash_screen.dart';
 
 enum _AuthMode { login, register }
 
-/// Halaman Masuk & Daftar Akun Baru (100% Supabase Auth nyata).
-///
-/// Pengguna yang mendaftar memilih peran secara eksplisit:
-/// - **Daftar sebagai Pemilik Kost** (`role: 'owner'`)
-/// - **Daftar sebagai Penghuni Kost** (`role: 'tenant'`)
+/// Halaman Masuk & Daftar Akun KostUs (100% Supabase Auth nyata).
 class AuthScreen extends ConsumerStatefulWidget {
   const AuthScreen({super.key});
 
@@ -117,7 +113,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
         icon: const Icon(
           Icons.mark_email_read_rounded,
           color: AppColors.success,
-          size: 44,
+          size: 42,
         ),
         title: const Text('Verifikasi Email Anda'),
         content: Text(
@@ -171,6 +167,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                     style: Theme.of(ctx).textTheme.bodySmall,
                   ),
                   const SizedBox(height: AppSpacing.lg),
+                  _FieldLabel(label: 'Alamat Email'),
+                  const SizedBox(height: 6),
                   TextFormField(
                     controller: resetEmailController,
                     keyboardType: TextInputType.emailAddress,
@@ -178,9 +176,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                     autofillHints: const [AutofillHints.email],
                     enabled: !isSending,
                     decoration: const InputDecoration(
-                      labelText: 'Alamat Email',
                       hintText: 'nama@email.com',
-                      prefixIcon: Icon(Icons.email_outlined),
+                      prefixIcon: Icon(Icons.mail_outline_rounded, size: 20),
                     ),
                     validator: _validateEmail,
                   ),
@@ -223,11 +220,11 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                             width: 18,
                             height: 18,
                             child: CircularProgressIndicator(
-                              strokeWidth: 2.2,
+                              strokeWidth: 2,
                               color: Colors.white,
                             ),
                           )
-                        : const Icon(Icons.send_rounded),
+                        : const Icon(Icons.send_rounded, size: 18),
                     label: Text(
                       isSending ? 'Mengirim...' : 'Kirim Tautan Reset',
                     ),
@@ -301,372 +298,386 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       isLoading: _isSubmitting,
       message: _isRegister ? 'Mendaftarkan akun...' : 'Memeriksa kredensial...',
       child: Scaffold(
-        body: Stack(
-          children: [
-            // Latar dekoratif melengkung Midnight Teal di bagian atas layar
-            Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              height: 255,
-              child: Container(
-                decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      Color(0xFF062021),
-                      AppColors.primary,
-                      AppColors.primaryLight,
-                    ],
-                  ),
-                  borderRadius: BorderRadius.vertical(
-                    bottom: Radius.circular(36),
-                  ),
-                ),
-                clipBehavior: Clip.antiAlias,
-                child: Stack(
+        backgroundColor: AppColors.background,
+        body: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 20,
+                vertical: 28,
+              ),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 420),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Positioned(
-                      right: -32,
-                      top: -28,
+                    // Identitas Aplikasi KostUs (selalu kontras tinggi di atas permukaan terang)
+                    FadeSlideIn(
+                      index: 0,
+                      child: Column(
+                        children: [
+                          PressableScale(
+                            pressedScale: 0.94,
+                            onTap: () {},
+                            child: Container(
+                              width: 60,
+                              height: 60,
+                              padding: const EdgeInsets.all(9),
+                              decoration: BoxDecoration(
+                                color: AppColors.surface,
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(color: AppColors.border),
+                                boxShadow: AppShadows.card,
+                              ),
+                              child: const KostUsBrandLogo(size: 42),
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                          Text(
+                            'KostUs',
+                            textAlign: TextAlign.center,
+                            style: theme.textTheme.headlineMedium?.copyWith(
+                              color: AppColors.text,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: -0.5,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 200),
+                            child: Text(
+                              _isRegister
+                                  ? 'Buat akun untuk mengelola atau menghuni kost Anda'
+                                  : 'Kelola kamar, penghuni, dan tagihan kost lebih rapi',
+                              key: ValueKey<bool>(_isRegister),
+                              textAlign: TextAlign.center,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: AppColors.textSecondary,
+                                fontSize: 13,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+
+                    // Kartu Form Autentikasi Bersih
+                    FadeSlideIn(
+                      index: 1,
                       child: Container(
-                        width: 150,
-                        height: 150,
                         decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          gradient: RadialGradient(
-                            colors: [
-                              AppColors.accent.withValues(alpha: 0.25),
-                              AppColors.accent.withValues(alpha: 0.0),
-                            ],
+                          color: AppColors.surface,
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(color: AppColors.border),
+                          boxShadow: AppShadows.card,
+                        ),
+                        padding: const EdgeInsets.all(20),
+                        child: AnimatedSize(
+                          duration: const Duration(milliseconds: 240),
+                          curve: Curves.easeOutCubic,
+                          alignment: Alignment.topCenter,
+                          child: Form(
+                            key: _formKey,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                // Segmented Control Interaktif dengan Sliding Indicator
+                                _AuthModeSwitcher(
+                                  mode: _mode,
+                                  onChanged: _switchMode,
+                                ),
+                                const SizedBox(height: 20),
+
+                                if (_isRegister) ...[
+                                  const _FieldLabel(label: 'Daftar Sebagai'),
+                                  const SizedBox(height: 8),
+                                  IntrinsicHeight(
+                                    child: Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.stretch,
+                                      children: [
+                                        Expanded(
+                                          child: _RoleOptionCard(
+                                            title:
+                                                'Daftar sebagai Pemilik Kost',
+                                            subtitle:
+                                                'Kelola kamar & keuangan',
+                                            icon: Icons.apartment_rounded,
+                                            selected: _selectedRole ==
+                                                UserRole.owner,
+                                            onTap: () => setState(
+                                              () => _selectedRole =
+                                                  UserRole.owner,
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 10),
+                                        Expanded(
+                                          child: _RoleOptionCard(
+                                            title:
+                                                'Daftar sebagai Penghuni Kost',
+                                            subtitle:
+                                                'Cek tagihan & kwitansi',
+                                            icon: Icons.vpn_key_outlined,
+                                            selected: _selectedRole ==
+                                                UserRole.tenant,
+                                            onTap: () => setState(
+                                              () => _selectedRole =
+                                                  UserRole.tenant,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(height: 16),
+                                  const _FieldLabel(label: 'Nama Lengkap'),
+                                  const SizedBox(height: 6),
+                                  TextFormField(
+                                    controller: _fullNameController,
+                                    textCapitalization:
+                                        TextCapitalization.words,
+                                    textInputAction: TextInputAction.next,
+                                    autofillHints: const [AutofillHints.name],
+                                    decoration: const InputDecoration(
+                                      hintText: 'Masukkan nama lengkap',
+                                      prefixIcon: Icon(
+                                        Icons.person_outline_rounded,
+                                        size: 20,
+                                      ),
+                                    ),
+                                    validator: _validateFullName,
+                                  ),
+                                  const SizedBox(height: 14),
+                                  const _FieldLabel(
+                                      label: 'Nomor WhatsApp / HP'),
+                                  const SizedBox(height: 6),
+                                  TextFormField(
+                                    controller: _phoneController,
+                                    keyboardType: TextInputType.phone,
+                                    textInputAction: TextInputAction.next,
+                                    autofillHints: const [
+                                      AutofillHints.telephoneNumber,
+                                    ],
+                                    decoration: const InputDecoration(
+                                      hintText: '081234567890',
+                                      prefixIcon: Icon(
+                                        Icons.phone_outlined,
+                                        size: 20,
+                                      ),
+                                    ),
+                                    validator: _validatePhone,
+                                  ),
+                                  const SizedBox(height: 14),
+                                ],
+
+                                // Email
+                                const _FieldLabel(label: 'Email'),
+                                const SizedBox(height: 6),
+                                TextFormField(
+                                  controller: _emailController,
+                                  keyboardType: TextInputType.emailAddress,
+                                  textInputAction: TextInputAction.next,
+                                  autofillHints: const [AutofillHints.email],
+                                  decoration: const InputDecoration(
+                                    hintText: 'nama@email.com',
+                                    prefixIcon: Icon(
+                                      Icons.mail_outline_rounded,
+                                      size: 20,
+                                    ),
+                                  ),
+                                  validator: _validateEmail,
+                                ),
+                                const SizedBox(height: 14),
+
+                                // Password + Lupa Password sebaris rapi
+                                Row(
+                                  children: [
+                                    const Expanded(
+                                      child: _FieldLabel(label: 'Kata Sandi'),
+                                    ),
+                                    if (!_isRegister)
+                                      GestureDetector(
+                                        onTap: _isSubmitting
+                                            ? null
+                                            : _showForgotPasswordSheet,
+                                        child: Text(
+                                          'Lupa Password?',
+                                          style: theme.textTheme.labelMedium
+                                              ?.copyWith(
+                                            color: AppColors.primary,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                                const SizedBox(height: 6),
+                                TextFormField(
+                                  controller: _passwordController,
+                                  obscureText: _obscurePassword,
+                                  textInputAction: _isRegister
+                                      ? TextInputAction.next
+                                      : TextInputAction.done,
+                                  autofillHints: [
+                                    _isRegister
+                                        ? AutofillHints.newPassword
+                                        : AutofillHints.password,
+                                  ],
+                                  onFieldSubmitted:
+                                      _isRegister ? null : (_) => _submit(),
+                                  decoration: InputDecoration(
+                                    hintText: 'Minimal 6 karakter',
+                                    prefixIcon: const Icon(
+                                      Icons.lock_outline_rounded,
+                                      size: 20,
+                                    ),
+                                    suffixIcon: IconButton(
+                                      tooltip: _obscurePassword
+                                          ? 'Tampilkan kata sandi'
+                                          : 'Sembunyikan kata sandi',
+                                      icon: Icon(
+                                        _obscurePassword
+                                            ? Icons.visibility_outlined
+                                            : Icons.visibility_off_outlined,
+                                        size: 20,
+                                      ),
+                                      onPressed: () => setState(
+                                        () => _obscurePassword =
+                                            !_obscurePassword,
+                                      ),
+                                    ),
+                                  ),
+                                  validator: _validatePassword,
+                                ),
+
+                                if (_isRegister) ...[
+                                  const SizedBox(height: 14),
+                                  const _FieldLabel(
+                                      label: 'Konfirmasi Kata Sandi'),
+                                  const SizedBox(height: 6),
+                                  TextFormField(
+                                    controller: _confirmPasswordController,
+                                    obscureText: _obscureConfirmPassword,
+                                    textInputAction: TextInputAction.done,
+                                    onFieldSubmitted: (_) => _submit(),
+                                    decoration: InputDecoration(
+                                      hintText: 'Ulangi kata sandi',
+                                      prefixIcon: const Icon(
+                                        Icons.lock_reset_rounded,
+                                        size: 20,
+                                      ),
+                                      suffixIcon: IconButton(
+                                        tooltip: _obscureConfirmPassword
+                                            ? 'Tampilkan kata sandi'
+                                            : 'Sembunyikan kata sandi',
+                                        icon: Icon(
+                                          _obscureConfirmPassword
+                                              ? Icons.visibility_outlined
+                                              : Icons.visibility_off_outlined,
+                                          size: 20,
+                                        ),
+                                        onPressed: () => setState(
+                                          () => _obscureConfirmPassword =
+                                              !_obscureConfirmPassword,
+                                        ),
+                                      ),
+                                    ),
+                                    validator: _validateConfirmPassword,
+                                  ),
+                                ],
+
+                                const SizedBox(height: 22),
+
+                                PressableScale(
+                                  pressedScale: 0.98,
+                                  onTap: _isSubmitting ? null : _submit,
+                                  child: FilledButton(
+                                    onPressed: _isSubmitting ? null : _submit,
+                                    child: Text(
+                                      _isRegister
+                                          ? (_selectedRole == UserRole.owner
+                                              ? 'Daftar sebagai Pemilik Kost'
+                                              : 'Daftar sebagai Penghuni Kost')
+                                          : 'Masuk ke KostUs',
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
+                    ),
+                    const SizedBox(height: 18),
+
+                    // Tautan beralih mode di bawah kartu
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 4,
+                      children: [
+                        Text(
+                          _isRegister
+                              ? 'Sudah punya akun?'
+                              : 'Belum punya akun KostUs?',
+                          style: theme.textTheme.bodySmall,
+                        ),
+                        GestureDetector(
+                          onTap: _isSubmitting
+                              ? null
+                              : () => _switchMode(
+                                    _isRegister
+                                        ? _AuthMode.login
+                                        : _AuthMode.register,
+                                  ),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 4,
+                              vertical: 4,
+                            ),
+                            child: Text(
+                              _isRegister ? 'Masuk di sini' : 'Daftar Sekarang',
+                              style: theme.textTheme.labelLarge?.copyWith(
+                                color: AppColors.primary,
+                                fontSize: 13,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
               ),
             ),
-            SafeArea(
-              child: Center(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.lg,
-                    vertical: AppSpacing.xl,
-                  ),
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 460),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        // Header Brand
-                        FadeSlideIn(
-                          index: 0,
-                          child: Column(
-                            children: [
-                              Center(
-                                child: Container(
-                                  padding: const EdgeInsets.all(10),
-                                  decoration: BoxDecoration(
-                                    color: AppColors.surface,
-                                    borderRadius: BorderRadius.circular(22),
-                                    border: Border.all(
-                                      color: AppColors.accent
-                                          .withValues(alpha: 0.75),
-                                      width: 1.6,
-                                    ),
-                                    boxShadow: const [
-                                      BoxShadow(
-                                        color: Color(0x33000000),
-                                        blurRadius: 18,
-                                        offset: Offset(0, 8),
-                                      ),
-                                    ],
-                                  ),
-                                  child: const KostUsBrandLogo(size: 56),
-                                ),
-                              ),
-                              const SizedBox(height: AppSpacing.md),
-                              Text(
-                                'KostUs',
-                                textAlign: TextAlign.center,
-                                style:
-                                    theme.textTheme.headlineMedium?.copyWith(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                _isRegister
-                                    ? 'Buat akun baru untuk mengelola atau menghuni kost Anda'
-                                    : 'Masuk untuk mengakses operasional & tagihan kost',
-                                textAlign: TextAlign.center,
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: Colors.white.withValues(alpha: 0.85),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: AppSpacing.xl),
-
-                        // Kartu Utama Auth
-                        FadeSlideIn(
-                          index: 1,
-                          child: Container(
-                            decoration: BoxDecoration(
-                              color: AppColors.surface,
-                              borderRadius: BorderRadius.circular(24),
-                              border:
-                                  Border.all(color: const Color(0xFFECE6DC)),
-                              boxShadow: AppShadows.elevated,
-                            ),
-                            padding: const EdgeInsets.all(AppSpacing.xl),
-                            child: AnimatedSize(
-                              duration: const Duration(milliseconds: 260),
-                              curve: Curves.easeOutCubic,
-                              alignment: Alignment.topCenter,
-                              child: Form(
-                                key: _formKey,
-                                child: Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: [
-                              // Toggle Masuk / Daftar
-                              _AuthModeSwitcher(
-                                mode: _mode,
-                                onChanged: _switchMode,
-                              ),
-                              const SizedBox(height: AppSpacing.xl),
-
-                              if (_isRegister) ...[
-                                Text(
-                                  'Pilih Jenis Akun',
-                                  style: theme.textTheme.labelLarge,
-                                ),
-                                const SizedBox(height: AppSpacing.sm),
-                                IntrinsicHeight(
-                                  child: Row(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.stretch,
-                                    children: [
-                                      Expanded(
-                                        child: _RoleOptionCard(
-                                          title: 'Daftar sebagai Pemilik Kost',
-                                          subtitle:
-                                              'Kelola kamar, penghuni & keuangan',
-                                          icon: Icons.apartment_rounded,
-                                          selected:
-                                              _selectedRole == UserRole.owner,
-                                          onTap: () => setState(
-                                            () =>
-                                                _selectedRole = UserRole.owner,
-                                          ),
-                                        ),
-                                      ),
-                                      const SizedBox(width: AppSpacing.md),
-                                      Expanded(
-                                        child: _RoleOptionCard(
-                                          title: 'Daftar sebagai Penghuni Kost',
-                                          subtitle:
-                                              'Bayar sewa, kwitansi & keluhan',
-                                          icon: Icons.vpn_key_rounded,
-                                          selected:
-                                              _selectedRole == UserRole.tenant,
-                                          onTap: () => setState(
-                                            () =>
-                                                _selectedRole = UserRole.tenant,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                const SizedBox(height: AppSpacing.lg),
-                                TextFormField(
-                                  controller: _fullNameController,
-                                  textCapitalization: TextCapitalization.words,
-                                  textInputAction: TextInputAction.next,
-                                  autofillHints: const [AutofillHints.name],
-                                  decoration: const InputDecoration(
-                                    labelText: 'Nama Lengkap',
-                                    hintText: 'Masukkan nama lengkap Anda',
-                                    prefixIcon: Icon(Icons.person_outline_rounded),
-                                  ),
-                                  validator: _validateFullName,
-                                ),
-                                const SizedBox(height: AppSpacing.md),
-                                TextFormField(
-                                  controller: _phoneController,
-                                  keyboardType: TextInputType.phone,
-                                  textInputAction: TextInputAction.next,
-                                  autofillHints: const [
-                                    AutofillHints.telephoneNumber,
-                                  ],
-                                  decoration: const InputDecoration(
-                                    labelText: 'Nomor WhatsApp / HP',
-                                    hintText: 'Contoh: 081234567890',
-                                    prefixIcon: Icon(Icons.phone_outlined),
-                                  ),
-                                  validator: _validatePhone,
-                                ),
-                                const SizedBox(height: AppSpacing.md),
-                              ],
-
-                              // Email
-                              TextFormField(
-                                controller: _emailController,
-                                keyboardType: TextInputType.emailAddress,
-                                textInputAction: TextInputAction.next,
-                                autofillHints: const [AutofillHints.email],
-                                decoration: const InputDecoration(
-                                  labelText: 'Email',
-                                  hintText: 'nama@email.com',
-                                  prefixIcon: Icon(Icons.email_outlined),
-                                ),
-                                validator: _validateEmail,
-                              ),
-                              const SizedBox(height: AppSpacing.md),
-
-                              // Password
-                              TextFormField(
-                                controller: _passwordController,
-                                obscureText: _obscurePassword,
-                                textInputAction: _isRegister
-                                    ? TextInputAction.next
-                                    : TextInputAction.done,
-                                autofillHints: [
-                                  _isRegister
-                                      ? AutofillHints.newPassword
-                                      : AutofillHints.password,
-                                ],
-                                onFieldSubmitted:
-                                    _isRegister ? null : (_) => _submit(),
-                                decoration: InputDecoration(
-                                  labelText: 'Kata Sandi',
-                                  hintText: 'Minimal 6 karakter',
-                                  prefixIcon: const Icon(Icons.lock_outline_rounded),
-                                  suffixIcon: IconButton(
-                                    tooltip: _obscurePassword
-                                        ? 'Tampilkan kata sandi'
-                                        : 'Sembunyikan kata sandi',
-                                    icon: Icon(
-                                      _obscurePassword
-                                          ? Icons.visibility_outlined
-                                          : Icons.visibility_off_outlined,
-                                    ),
-                                    onPressed: () => setState(
-                                      () => _obscurePassword = !_obscurePassword,
-                                    ),
-                                  ),
-                                ),
-                                validator: _validatePassword,
-                              ),
-
-                              if (_isRegister) ...[
-                                const SizedBox(height: AppSpacing.md),
-                                TextFormField(
-                                  controller: _confirmPasswordController,
-                                  obscureText: _obscureConfirmPassword,
-                                  textInputAction: TextInputAction.done,
-                                  onFieldSubmitted: (_) => _submit(),
-                                  decoration: InputDecoration(
-                                    labelText: 'Konfirmasi Kata Sandi',
-                                    hintText: 'Ulangi kata sandi Anda',
-                                    prefixIcon:
-                                        const Icon(Icons.lock_reset_rounded),
-                                    suffixIcon: IconButton(
-                                      tooltip: _obscureConfirmPassword
-                                          ? 'Tampilkan kata sandi'
-                                          : 'Sembunyikan kata sandi',
-                                      icon: Icon(
-                                        _obscureConfirmPassword
-                                            ? Icons.visibility_outlined
-                                            : Icons.visibility_off_outlined,
-                                      ),
-                                      onPressed: () => setState(
-                                        () => _obscureConfirmPassword =
-                                            !_obscureConfirmPassword,
-                                      ),
-                                    ),
-                                  ),
-                                  validator: _validateConfirmPassword,
-                                ),
-                              ] else ...[
-                                const SizedBox(height: AppSpacing.xs),
-                                Align(
-                                  alignment: Alignment.centerRight,
-                                  child: TextButton(
-                                    onPressed: _isSubmitting
-                                        ? null
-                                        : _showForgotPasswordSheet,
-                                    child: const Text('Lupa Password?'),
-                                  ),
-                                ),
-                              ],
-
-                              const SizedBox(height: AppSpacing.lg),
-
-                              FilledButton(
-                                onPressed: _isSubmitting ? null : _submit,
-                                child: Text(
-                                  _isRegister
-                                      ? (_selectedRole == UserRole.owner
-                                          ? 'Daftar sebagai Pemilik Kost'
-                                          : 'Daftar sebagai Penghuni Kost')
-                                      : 'Masuk ke KostUs',
-                                ),
-                              ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: AppSpacing.lg),
-
-                        // Tautan ganti mode di bawah kartu
-                        Wrap(
-                          alignment: WrapAlignment.center,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            Text(
-                              _isRegister
-                                  ? 'Sudah punya akun?'
-                                  : 'Belum punya akun KostUs?',
-                              style: theme.textTheme.bodySmall,
-                            ),
-                            TextButton(
-                              onPressed: _isSubmitting
-                                  ? null
-                                  : () => _switchMode(
-                                        _isRegister
-                                            ? _AuthMode.login
-                                            : _AuthMode.register,
-                                      ),
-                              child: Text(
-                                _isRegister
-                                    ? 'Masuk di sini'
-                                    : 'Daftar Sekarang',
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
   }
 }
 
+class _FieldLabel extends StatelessWidget {
+  const _FieldLabel({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      label,
+      style: Theme.of(context).textTheme.labelMedium?.copyWith(
+            color: AppColors.text,
+            fontWeight: FontWeight.w600,
+            fontSize: 13,
+          ),
+    );
+  }
+}
+
+/// Segmented control interaktif dengan indikator putih yang meluncur mulus.
 class _AuthModeSwitcher extends StatelessWidget {
   const _AuthModeSwitcher({required this.mode, required this.onChanged});
 
@@ -675,28 +686,55 @@ class _AuthModeSwitcher extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isLogin = mode == _AuthMode.login;
     return Container(
+      height: 44,
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: AppColors.background,
-        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-        border: Border.all(color: AppColors.border),
+        color: const Color(0xFFF1F2EE),
+        borderRadius: BorderRadius.circular(11),
       ),
-      child: Row(
+      child: Stack(
         children: [
-          Expanded(
-            child: _SegmentButton(
-              label: 'Masuk',
-              selected: mode == _AuthMode.login,
-              onTap: () => onChanged(_AuthMode.login),
+          AnimatedAlign(
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeOutCubic,
+            alignment: isLogin ? Alignment.centerLeft : Alignment.centerRight,
+            child: FractionallySizedBox(
+              widthFactor: 0.5,
+              heightFactor: 1,
+              child: Container(
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(8),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x120F172A),
+                      blurRadius: 6,
+                      offset: Offset(0, 1),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
-          Expanded(
-            child: _SegmentButton(
-              label: 'Daftar Akun',
-              selected: mode == _AuthMode.register,
-              onTap: () => onChanged(_AuthMode.register),
-            ),
+          Row(
+            children: [
+              Expanded(
+                child: _SegmentButton(
+                  label: 'Masuk',
+                  selected: isLogin,
+                  onTap: () => onChanged(_AuthMode.login),
+                ),
+              ),
+              Expanded(
+                child: _SegmentButton(
+                  label: 'Daftar Akun',
+                  selected: !isLogin,
+                  onTap: () => onChanged(_AuthMode.register),
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -717,32 +755,18 @@ class _SegmentButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return PressableScale(
-      pressedScale: 0.96,
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
       onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 220),
-        curve: Curves.easeOutCubic,
-        padding: const EdgeInsets.symmetric(vertical: 11),
-        decoration: BoxDecoration(
-          color: selected ? AppColors.primary : Colors.transparent,
-          borderRadius: BorderRadius.circular(AppSpacing.radiusSm + 2),
-          boxShadow: selected
-              ? const [
-                  BoxShadow(
-                    color: Color(0x280F3D3E),
-                    blurRadius: 8,
-                    offset: Offset(0, 3),
-                  ),
-                ]
-              : null,
-        ),
-        child: Text(
-          label,
-          textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                color: selected ? Colors.white : AppColors.textSecondary,
+      child: Center(
+        child: AnimatedDefaultTextStyle(
+          duration: const Duration(milliseconds: 180),
+          style: Theme.of(context).textTheme.labelLarge!.copyWith(
+                fontSize: 13.5,
+                fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                color: selected ? AppColors.text : AppColors.textSecondary,
               ),
+          child: Text(label, textAlign: TextAlign.center),
         ),
       ),
     );
@@ -768,20 +792,20 @@ class _RoleOptionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return PressableScale(
-      pressedScale: 0.95,
+      pressedScale: 0.96,
       onTap: onTap,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 220),
+        duration: const Duration(milliseconds: 180),
         curve: Curves.easeOutCubic,
-        padding: const EdgeInsets.all(AppSpacing.md),
+        padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           color: selected
-              ? AppColors.tint(AppColors.primary, 0.08)
+              ? AppColors.tint(AppColors.primary, 0.06)
               : AppColors.surfaceSoft,
-          borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+          borderRadius: BorderRadius.circular(12),
           border: Border.all(
             color: selected ? AppColors.primary : AppColors.border,
-            width: selected ? 1.8 : 1,
+            width: selected ? 1.5 : 1,
           ),
         ),
         child: Column(
@@ -789,18 +813,18 @@ class _RoleOptionCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
-                  padding: const EdgeInsets.all(8),
+                Container(
+                  width: 32,
+                  height: 32,
                   decoration: BoxDecoration(
                     color: selected
                         ? AppColors.primary
-                        : AppColors.tint(AppColors.primary, 0.1),
-                    borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+                        : AppColors.tint(AppColors.primary, 0.09),
+                    borderRadius: BorderRadius.circular(8),
                   ),
                   child: Icon(
                     icon,
-                    size: 18,
+                    size: 17,
                     color: selected ? Colors.white : AppColors.primary,
                   ),
                 ),
@@ -814,12 +838,13 @@ class _RoleOptionCard extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: AppSpacing.sm),
+            const SizedBox(height: 10),
             Text(
               title,
               style: theme.textTheme.labelMedium?.copyWith(
-                color: selected ? AppColors.primary : AppColors.text,
-                fontWeight: FontWeight.w700,
+                color: AppColors.text,
+                fontWeight: FontWeight.w600,
+                fontSize: 12.5,
               ),
             ),
             const SizedBox(height: 2),
