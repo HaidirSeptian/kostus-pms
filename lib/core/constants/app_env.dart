@@ -1,47 +1,56 @@
 /// Konfigurasi lingkungan (environment) KostUs untuk koneksi Supabase.
 ///
 /// Prioritas pembacaan nilai:
-/// 1. `--dart-define` saat run/build (DISARANKAN untuk rilis komersial):
+/// 1. `--dart-define` saat run/build (jika diisi tidak kosong):
 ///    ```bash
-///    flutter run \
-///      --dart-define=SUPABASE_URL=https://PROJECT_REF.supabase.co \
-///      --dart-define=SUPABASE_ANON_KEY=YOUR_ANON_KEY
+///    flutter build apk --release \
+///      --dart-define=SUPABASE_URL=https://puzonkdqmscjofshgimn.supabase.co \
+///      --dart-define=SUPABASE_ANON_KEY=sb_publishable_Zzz0NlVhbkvucd0S35JVrA_7qUA52e4
 ///    ```
-/// 2. Konstanta fallback [_devSupabaseUrl] dan [_devSupabaseAnonKey] di bawah
-///    (HANYA untuk development lokal).
+/// 2. Konstanta fallback [_devSupabaseUrl] dan [_devSupabaseAnonKey] di bawah.
 abstract final class AppEnv {
   // ---------------------------------------------------------------------------
-  // FALLBACK DEVELOPMENT LOKAL
+  // FALLBACK DEVELOPMENT & BUILD DEFAULT
   // ---------------------------------------------------------------------------
-  // Isi kedua konstanta ini dengan nilai dari dashboard Supabase Anda:
-  //   Project Settings → API → "Project URL" dan "anon public" key.
-  //
-  // PENTING:
-  // - Anon key memang aman berada di aplikasi klien karena seluruh akses data
-  //   dilindungi Row Level Security (RLS). JANGAN PERNAH menaruh
-  //   `service_role` key di sini.
-  // - Untuk build rilis yang dijual ke pembeli, kosongkan kembali konstanta ini
-  //   dan gunakan `--dart-define` agar setiap pembeli memakai proyek Supabase
-  //   masing-masing.
-  static const String _devSupabaseUrl = ''; // contoh: 'https://abcd1234.supabase.co'
-  static const String _devSupabaseAnonKey = ''; // contoh: 'eyJhbGciOiJIUzI1NiIsInR5cCI6...'
+  // Nilai dari dashboard Supabase: Project Settings → API.
+  // Catatan: Gunakan Project URL dasar (tanpa `/rest/v1/`) karena SDK Supabase
+  // otomatis menambahkan `/auth/v1`, `/rest/v1`, `/storage/v1`, & `/realtime/v1`.
+  static const String _devSupabaseUrl =
+      'https://puzonkdqmscjofshgimn.supabase.co';
+  static const String _devSupabaseAnonKey =
+      'sb_publishable_Zzz0NlVhbkvucd0S35JVrA_7qUA52e4';
 
-  /// URL proyek Supabase.
-  static const String supabaseUrl = String.fromEnvironment(
-    'SUPABASE_URL',
-    defaultValue: _devSupabaseUrl,
-  );
+  static const String _envSupabaseUrl = String.fromEnvironment('SUPABASE_URL');
+  static const String _envSupabaseAnonKey =
+      String.fromEnvironment('SUPABASE_ANON_KEY');
 
-  /// Anon (public) key proyek Supabase.
-  static const String supabaseAnonKey = String.fromEnvironment(
-    'SUPABASE_ANON_KEY',
-    defaultValue: _devSupabaseAnonKey,
-  );
+  /// URL proyek Supabase yang sudah dinormalisasi (otomatis kembali ke fallback
+  /// bila `--dart-define` kosong, serta membersihkan akhiran `/rest/v1/` atau `/`).
+  static String get supabaseUrl {
+    final source =
+        _envSupabaseUrl.trim().isNotEmpty ? _envSupabaseUrl : _devSupabaseUrl;
+    var cleaned = source.trim();
+    cleaned = cleaned.replaceFirst(
+      RegExp(r'/rest/v1/?$', caseSensitive: false),
+      '',
+    );
+    while (cleaned.endsWith('/')) {
+      cleaned = cleaned.substring(0, cleaned.length - 1);
+    }
+    return cleaned;
+  }
+
+  /// Anon / publishable key proyek Supabase (otomatis kembali ke fallback bila
+  /// `--dart-define` kosong).
+  static String get supabaseAnonKey {
+    final trimmed = _envSupabaseAnonKey.trim();
+    return trimmed.isNotEmpty ? trimmed : _devSupabaseAnonKey.trim();
+  }
 
   /// `true` jika URL & anon key sudah terisi dengan format yang valid.
   static bool get isConfigured {
-    final uri = Uri.tryParse(supabaseUrl.trim());
-    return supabaseAnonKey.trim().isNotEmpty &&
+    final uri = Uri.tryParse(supabaseUrl);
+    return supabaseAnonKey.isNotEmpty &&
         uri != null &&
         uri.hasScheme &&
         (uri.scheme == 'https' || uri.scheme == 'http') &&
@@ -49,8 +58,7 @@ abstract final class AppEnv {
   }
 
   /// Pesan bantuan berbahasa Indonesia jika konfigurasi belum lengkap.
-  static String get configurationHint =>
-      'Konfigurasi Supabase belum diisi.\n\n'
+  static String get configurationHint => 'Konfigurasi Supabase belum diisi.\n\n'
       'Jalankan aplikasi dengan:\n'
       '--dart-define=SUPABASE_URL=https://PROJECT_REF.supabase.co\n'
       '--dart-define=SUPABASE_ANON_KEY=YOUR_ANON_KEY\n\n'

@@ -1,0 +1,125 @@
+name: Build KostUs Release APK
+
+on:
+  # Memunculkan tombol "Run workflow" di tab Actions GitHub (mendukung kustomisasi white-label per pembeli)
+  workflow_dispatch:
+    inputs:
+      supabase_url:
+        description: '(Opsional) Override SUPABASE_URL — kosongkan untuk memakai Secrets / app_env.dart'
+        required: false
+        default: ''
+        type: string
+      supabase_anon_key:
+        description: '(Opsional) Override SUPABASE_ANON_KEY — kosongkan untuk memakai Secrets / app_env.dart'
+        required: false
+        default: ''
+        type: string
+      build_appbundle:
+        description: 'Ikut buat file .aab (Google Play Store) selain app-release.apk?'
+        required: false
+        default: false
+        type: boolean
+
+  # Otomatis build juga saat push ke branch utama
+  push:
+    branches:
+      - main
+      - master
+
+permissions:
+  contents: read
+
+jobs:
+  build-android:
+    name: Build Android Release APK (Java 21)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: 1. Checkout kode proyek KostUs
+        uses: actions/checkout@v4
+
+      - name: 2. Setup Java 21 (Eclipse Temurin + Gradle Cache)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+          cache: 'gradle'
+
+      - name: 3. Setup Flutter Stable SDK
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: 4. Install dependencies Flutter
+        run: flutter pub get
+
+      - name: 5. Verifikasi kualitas kode (Analyze & Unit/Widget Test)
+        run: |
+          flutter analyze
+          flutter test test/widget_test.dart
+
+      - name: 6. Build Release APK (app-release.apk)
+        env:
+          INPUT_SUPABASE_URL: ${{ inputs.supabase_url }}
+          INPUT_SUPABASE_KEY: ${{ inputs.supabase_anon_key }}
+          SECRET_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SECRET_SUPABASE_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          FINAL_URL="${INPUT_SUPABASE_URL:-$SECRET_SUPABASE_URL}"
+          FINAL_KEY="${INPUT_SUPABASE_KEY:-$SECRET_SUPABASE_KEY}"
+
+          DART_DEFINES=()
+          if [ -n "$FINAL_URL" ]; then
+            DART_DEFINES+=("--dart-define=SUPABASE_URL=$FINAL_URL")
+          fi
+          if [ -n "$FINAL_KEY" ]; then
+            DART_DEFINES+=("--dart-define=SUPABASE_ANON_KEY=$FINAL_KEY")
+          fi
+
+          flutter build apk --release "${DART_DEFINES[@]}"
+
+          APK_PATH="build/app/outputs/flutter-apk/app-release.apk"
+          ls -lh "$APK_PATH"
+          cp "$APK_PATH" "build/app/outputs/flutter-apk/KostUs-release.apk"
+
+          if [ "${{ inputs.build_appbundle }}" = "true" ]; then
+            flutter build appbundle --release "${DART_DEFINES[@]}"
+          fi
+
+      - name: 7. Unggah Artifact APK Siap Unduh
+        uses: actions/upload-artifact@v4
+        with:
+          name: KostUs-Release-APK
+          path: |
+            build/app/outputs/flutter-apk/app-release.apk
+            build/app/outputs/flutter-apk/KostUs-release.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: 8. Unggah Artifact AAB Play Store (Opsional)
+        if: ${{ inputs.build_appbundle == true }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: KostUs-Release-AppBundle-AAB
+          path: build/app/outputs/bundle/release/app-release.aab
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: 9. Tulis Ringkasan Build & Checksum
+        run: |
+          APK="build/app/outputs/flutter-apk/app-release.apk"
+          SIZE=$(du -h "$APK" | cut -f1)
+          SHA=$(sha256sum "$APK" | awk '{print $1}')
+          {
+            echo "## ✅ KostUs Release APK Berhasil Dibuat!"
+            echo ""
+            echo "| Informasi | Nilai |"
+            echo "| :--- | :--- |"
+            echo "| **File Utama** | \`app-release.apk\` & \`KostUs-release.apk\` |"
+            echo "| **Ukuran APK** | \`$SIZE\` |"
+            echo "| **SHA-256** | \`$SHA\` |"
+            echo ""
+            echo "Gulir ke bagian **Artifacts** di bawah halaman ini lalu klik **KostUs-Release-APK** untuk mengunduh file APK."
+          } >> "$GITHUB_STEP_SUMMARY"
