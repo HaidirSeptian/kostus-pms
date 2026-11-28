@@ -18,18 +18,32 @@ import 'package:kostus/features/auth/tenant_claim_code_screen.dart';
 import 'package:kostus/features/billing_finance/billing_screen.dart';
 import 'package:kostus/features/billing_finance/finance_report_screen.dart';
 import 'package:kostus/features/billing_finance/invoice_detail_owner_screen.dart';
+import 'package:kostus/features/maintenance/owner_maintenance_screen.dart';
+import 'package:kostus/features/maintenance/tenant_maintenance_screen.dart';
 import 'package:kostus/features/owner_dashboard/owner_dashboard_screen.dart';
 import 'package:kostus/features/owner_dashboard/owner_main_shell.dart';
+import 'package:kostus/features/owner_settings/edit_billing_rules_screen.dart';
+import 'package:kostus/features/owner_settings/edit_kost_profile_screen.dart';
+import 'package:kostus/features/owner_settings/edit_payment_settings_screen.dart';
+import 'package:kostus/features/owner_settings/manage_announcements_screen.dart';
+import 'package:kostus/features/owner_settings/manage_rules_screen.dart';
+import 'package:kostus/features/owner_settings/owner_settings_screen.dart';
 import 'package:kostus/features/room_management/room_form_screen.dart';
 import 'package:kostus/features/room_management/room_list_view.dart';
 import 'package:kostus/features/tenant_management/tenant_check_in_screen.dart';
 import 'package:kostus/features/tenant_management/tenant_detail_screen.dart';
 import 'package:kostus/features/tenant_management/tenant_list_view.dart';
+import 'package:kostus/features/tenant_portal/tenant_billing_screen.dart';
+import 'package:kostus/features/tenant_portal/tenant_home_screen.dart';
+import 'package:kostus/features/tenant_portal/tenant_invoice_detail_screen.dart';
 import 'package:kostus/features/tenant_portal/tenant_main_shell.dart';
+import 'package:kostus/features/tenant_portal/tenant_profile_screen.dart';
+import 'package:kostus/features/tenant_portal/tenant_room_screen.dart';
 import 'package:kostus/main.dart';
 import 'package:kostus/shared/models/models.dart';
 import 'package:kostus/shared/providers/auth_provider.dart';
 import 'package:kostus/shared/providers/owner_providers.dart';
+import 'package:kostus/shared/providers/tenant_providers.dart';
 import 'package:kostus/shared/widgets/widgets.dart';
 
 void main() {
@@ -238,6 +252,10 @@ void main() {
       address: 'Jl. Melati No. 10',
       ownerName: 'Ibu Sari',
       whatsappNumber: '081234567890',
+      bankName: 'BCA',
+      bankAccountNumber: '1234567890',
+      bankAccountHolder: 'Sari Dewi',
+      rules: const ['Tamu maksimal pukul 22.00 WIB', 'Dilarang merokok di kamar'],
       createdAt: now,
       updatedAt: now,
     );
@@ -305,7 +323,34 @@ void main() {
           ownerInvoicesProvider.overrideWith((ref) async => const []),
           ownerExpensesProvider.overrideWith((ref) async => const []),
           ownerTicketsProvider.overrideWith((ref) async => const []),
+          ownerAnnouncementsProvider.overrideWith((ref) async => const []),
           tenantInvoicesProvider(tenancy.id).overrideWith((ref) async => const []),
+        ];
+
+    List<Override> tenantDataOverrides({
+      List<InvoiceModel>? invoices,
+      List<MaintenanceTicket>? tickets,
+      List<AnnouncementModel>? announcements,
+    }) =>
+        [
+          authContextProvider.overrideWith(
+            (ref) async => AuthContextState(
+              destination: AuthDestination.tenantReady,
+              profile: tenantProfile,
+              kostProfile: kostProfile,
+              activeTenancy: tenancy,
+            ),
+          ),
+          tenantMyInvoicesProvider.overrideWith(
+            (ref) async => invoices ?? const [],
+          ),
+          tenantMyRoomProvider.overrideWith((ref) async => sampleRoomOccupied),
+          tenantMyTicketsProvider.overrideWith(
+            (ref) async => tickets ?? const [],
+          ),
+          tenantAnnouncementsProvider.overrideWith(
+            (ref) async => announcements ?? const [],
+          ),
         ];
 
     testWidgets('KostUsApp menampilkan panduan konfigurasi & widget reusable',
@@ -443,16 +488,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           key: const ValueKey('route-tenant-shell'),
-          overrides: [
-            authContextProvider.overrideWith(
-              (ref) async => AuthContextState(
-                destination: AuthDestination.tenantReady,
-                profile: tenantProfile,
-                kostProfile: kostProfile,
-                activeTenancy: tenancy,
-              ),
-            ),
-          ],
+          overrides: tenantDataOverrides(),
           child: MaterialApp(theme: AppTheme.light, home: const AuthGate()),
         ),
       );
@@ -743,6 +779,224 @@ void main() {
         expect(find.text('Ekspor Laporan Laba Rugi PDF'), findsOneWidget);
         await tester.scrollUntilVisible(find.text('Servis AC Kamar 101'), 200);
         expect(find.text('Servis AC Kamar 101'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'Portal Penghuni, Keluhan 2 Arah & Pengaturan Pemilik bebas overflow di layar 360dp',
+      (tester) async {
+        tester.view.physicalSize = const Size(360, 800);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        final activeInvoice = InvoiceModel(
+          id: 'inv-active',
+          kostId: kostProfile.id,
+          tenantId: tenancy.id,
+          roomId: sampleRoomOccupied.id,
+          invoiceNumber: 'INV-202611-101-EE55',
+          periodLabel: 'November 2026',
+          billingYear: 2026,
+          billingMonth: 11,
+          rentAmount: 1500000,
+          electricityFee: 100000,
+          paidAmount: 500000,
+          dueDate: DateTime(2026, 12, 1),
+          status: InvoiceStatus.partial,
+          rejectionNote: 'Foto bukti sebelumnya buram',
+          createdAt: now,
+          updatedAt: now,
+          tenantName: 'Andi Pratama',
+          roomNumber: '101',
+        );
+        final paidInvoice = activeInvoice.copyWith(
+          id: 'inv-paid-3',
+          invoiceNumber: 'INV-202610-101-FF66',
+          periodLabel: 'Oktober 2026',
+          paidAmount: 1600000,
+          status: InvoiceStatus.paid,
+          rejectionNote: null,
+          paidAt: DateTime(2026, 10, 4),
+        );
+        final sampleTicket = MaintenanceTicket(
+          id: 'tk-1',
+          kostId: kostProfile.id,
+          tenantId: tenancy.id,
+          roomId: sampleRoomOccupied.id,
+          title: 'Kran Air Menetes',
+          description: 'Kran wastafel kamar mandi terus menetes.',
+          priority: TicketPriority.medium,
+          status: TicketStatus.inProgress,
+          ownerNote: 'Tukang dijadwalkan besok pagi.',
+          createdAt: now,
+          updatedAt: now,
+          tenantName: 'Andi Pratama',
+          tenantPhone: '081298765432',
+          roomNumber: '101',
+        );
+        final sampleAnnouncement = AnnouncementModel(
+          id: 'ann-1',
+          kostId: kostProfile.id,
+          title: 'Kuras Tandon Air Minggu Ini',
+          body: 'Air akan dimatikan sementara pukul 09.00-11.00 WIB.',
+          isPinned: true,
+          createdAt: now,
+        );
+
+        final tenantOverrides = tenantDataOverrides(
+          invoices: [activeInvoice, paidInvoice],
+          tickets: [sampleTicket],
+          announcements: [sampleAnnouncement],
+        );
+
+        // 1. TenantHomeScreen
+        await tester.pumpWidget(
+          ProviderScope(
+            key: const ValueKey('s5-tenant-home'),
+            overrides: tenantOverrides,
+            child: MaterialApp(
+              theme: AppTheme.light,
+              home: const TenantHomeScreen(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Bayar Sekarang'), findsOneWidget);
+        expect(find.text('Lapor Kerusakan'), findsOneWidget);
+        expect(find.text('Chat Pemilik (WA)'), findsOneWidget);
+
+        // 2. TenantBillingScreen & TenantInvoiceDetailScreen
+        await tester.pumpWidget(
+          ProviderScope(
+            key: const ValueKey('s5-tenant-billing'),
+            overrides: tenantOverrides,
+            child: MaterialApp(
+              theme: AppTheme.light,
+              home: const TenantBillingScreen(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('November 2026'), findsOneWidget);
+
+        await tester.pumpWidget(
+          ProviderScope(
+            key: const ValueKey('s5-tenant-invoice-detail'),
+            overrides: tenantOverrides,
+            child: MaterialApp(
+              theme: AppTheme.light,
+              home: TenantInvoiceDetailScreen(invoiceId: activeInvoice.id),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.scrollUntilVisible(
+          find.text('Unggah Bukti Transfer'),
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        expect(find.text('Unggah Bukti Transfer'), findsOneWidget);
+        expect(find.text('1234567890'), findsOneWidget);
+
+        // 3. TenantRoomScreen & TenantProfileScreen
+        await tester.pumpWidget(
+          ProviderScope(
+            key: const ValueKey('s5-tenant-room'),
+            overrides: tenantOverrides,
+            child: MaterialApp(
+              theme: AppTheme.light,
+              home: const TenantRoomScreen(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.scrollUntilVisible(find.text('Tata Tertib Kost'), 200);
+        expect(find.text('Tata Tertib Kost'), findsOneWidget);
+
+        await tester.pumpWidget(
+          ProviderScope(
+            key: const ValueKey('s5-tenant-profile'),
+            overrides: tenantOverrides,
+            child: MaterialApp(
+              theme: AppTheme.light,
+              home: const TenantProfileScreen(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Kontak Darurat'), findsOneWidget);
+        await tester.scrollUntilVisible(find.text('Keluar dari Akun'), 200);
+        expect(find.text('Keluar dari Akun'), findsOneWidget);
+
+        // 4. Maintenance (Tenant & Owner)
+        await tester.pumpWidget(
+          ProviderScope(
+            key: const ValueKey('s5-tenant-tickets'),
+            overrides: tenantOverrides,
+            child: MaterialApp(
+              theme: AppTheme.light,
+              home: const TenantMaintenanceScreen(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Kran Air Menetes'), findsOneWidget);
+        expect(find.text('Catatan Balasan Pemilik'), findsOneWidget);
+
+        final ownerStage5Overrides = [
+          ...ownerDataOverrides(),
+          ownerTicketsProvider.overrideWith((ref) async => [sampleTicket]),
+          ownerAnnouncementsProvider.overrideWith(
+            (ref) async => [sampleAnnouncement],
+          ),
+        ];
+
+        await tester.pumpWidget(
+          ProviderScope(
+            key: const ValueKey('s5-owner-tickets'),
+            overrides: ownerStage5Overrides,
+            child: MaterialApp(
+              theme: AppTheme.light,
+              home: const OwnerMaintenanceScreen(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Keluhan & Perbaikan'), findsOneWidget);
+
+        // 5. OwnerSettingsScreen + Sub-halaman
+        await tester.pumpWidget(
+          ProviderScope(
+            key: const ValueKey('s5-owner-settings'),
+            overrides: ownerStage5Overrides,
+            child: MaterialApp(
+              theme: AppTheme.light,
+              home: const OwnerSettingsScreen(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Profil & Branding Kost'), findsOneWidget);
+        expect(find.text('Rekening & QRIS Pembayaran'), findsOneWidget);
+        expect(find.text('Kelola Pengumuman Kost'), findsOneWidget);
+
+        for (final (idx, screen) in <Widget>[
+          EditKostProfileScreen(kost: kostProfile),
+          EditPaymentSettingsScreen(kost: kostProfile),
+          EditBillingRulesScreen(kost: kostProfile),
+          ManageRulesScreen(kost: kostProfile),
+          ManageAnnouncementsScreen(kostId: kostProfile.id),
+        ].indexed) {
+          await tester.pumpWidget(
+            ProviderScope(
+              key: ValueKey('s5-settings-sub-$idx'),
+              overrides: ownerStage5Overrides,
+              child: MaterialApp(theme: AppTheme.light, home: screen),
+            ),
+          );
+          await tester.pumpAndSettle();
+        }
       },
     );
   });

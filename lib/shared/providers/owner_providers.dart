@@ -55,6 +55,14 @@ final ownerTicketsProvider =
   return ref.watch(pmsRepositoryProvider).fetchTickets(kostId);
 });
 
+/// Daftar pengumuman kost (yang di-pin tampil paling atas).
+final ownerAnnouncementsProvider =
+    FutureProvider<List<AnnouncementModel>>((ref) async {
+  final kostId = ref.watch(ownerKostIdProvider);
+  if (kostId == null) return const [];
+  return ref.watch(pmsRepositoryProvider).fetchAnnouncements(kostId);
+});
+
 /// Riwayat tagihan milik satu penghuni tertentu (untuk Halaman Detail Penghuni).
 final tenantInvoicesProvider =
     FutureProvider.autoDispose.family<List<InvoiceModel>, String>(
@@ -282,6 +290,7 @@ class OwnerDataController {
     _ref.invalidate(ownerInvoicesProvider);
     _ref.invalidate(ownerExpensesProvider);
     _ref.invalidate(ownerTicketsProvider);
+    _ref.invalidate(ownerAnnouncementsProvider);
 
     await Future.wait([
       _ref.read(ownerRoomsProvider.future),
@@ -289,6 +298,7 @@ class OwnerDataController {
       _ref.read(ownerInvoicesProvider.future),
       _ref.read(ownerExpensesProvider.future),
       _ref.read(ownerTicketsProvider.future),
+      _ref.read(ownerAnnouncementsProvider.future),
     ]);
   }
 

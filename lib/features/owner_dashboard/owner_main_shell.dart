@@ -1,12 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/theme/app_theme.dart';
-import '../../shared/data/pms_exception.dart';
-import '../../shared/providers/auth_provider.dart';
-import '../../shared/widgets/empty_state_view.dart';
-import '../../shared/widgets/status_badge.dart';
 import '../billing_finance/billing_screen.dart';
+import '../maintenance/owner_maintenance_screen.dart';
+import '../owner_settings/owner_settings_screen.dart';
 import '../room_management/rooms_and_tenants_hub_screen.dart';
 import 'owner_dashboard_screen.dart';
 
@@ -50,27 +47,13 @@ class OwnerMainShell extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final currentIndex = ref.watch(ownerTabIndexProvider).clamp(0, 4);
-    final kost = ref.watch(currentKostProfileProvider);
-    final profile = ref.watch(currentUserProfileProvider);
 
-    final pages = <Widget>[
-      const OwnerDashboardScreen(),
-      const RoomsAndTenantsHubScreen(),
-      const BillingScreen(),
-      const _OwnerSectionPlaceholder(
-        title: 'Keluhan & Perbaikan',
-        subtitle: 'Tiket laporan kerusakan kamar',
-        icon: Icons.build_rounded,
-        description:
-            'Pantau dan tindak lanjuti seluruh laporan kerusakan yang '
-            'dikirim oleh penghuni kost.',
-      ),
-      _OwnerSettingsQuickTab(
-        kostName: kost?.name ?? '-',
-        kostAddress: kost?.address ?? '-',
-        ownerName: kost?.ownerName ?? profile?.fullName ?? '-',
-        whatsapp: kost?.whatsappNumber ?? profile?.phone ?? '-',
-      ),
+    const pages = <Widget>[
+      OwnerDashboardScreen(),
+      RoomsAndTenantsHubScreen(),
+      BillingScreen(),
+      OwnerMaintenanceScreen(),
+      OwnerSettingsScreen(),
     ];
 
     return Scaffold(
@@ -84,191 +67,6 @@ class OwnerMainShell extends ConsumerWidget {
             ref.read(ownerTabIndexProvider.notifier).state = index,
         destinations: _destinations,
       ),
-    );
-  }
-}
-
-class _OwnerSectionPlaceholder extends StatelessWidget {
-  const _OwnerSectionPlaceholder({
-    required this.title,
-    required this.subtitle,
-    required this.icon,
-    required this.description,
-  });
-
-  final String title;
-  final String subtitle;
-  final IconData icon;
-  final String description;
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(title),
-            Text(
-              subtitle,
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-          ],
-        ),
-      ),
-      body: EmptyStateView(
-        icon: icon,
-        title: title,
-        message: description,
-      ),
-    );
-  }
-}
-
-class _OwnerSettingsQuickTab extends ConsumerWidget {
-  const _OwnerSettingsQuickTab({
-    required this.kostName,
-    required this.kostAddress,
-    required this.ownerName,
-    required this.whatsapp,
-  });
-
-  final String kostName;
-  final String kostAddress;
-  final String ownerName;
-  final String whatsapp;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-    final email = ref.watch(authContextProvider).valueOrNull?.user?.email;
-
-    return Scaffold(
-      appBar: AppBar(title: const Text('Pengaturan')),
-      body: ListView(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        children: [
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.lg),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      CircleAvatar(
-                        radius: 24,
-                        backgroundColor: AppColors.tint(AppColors.primary),
-                        child: const Icon(
-                          Icons.apartment_rounded,
-                          color: AppColors.primary,
-                        ),
-                      ),
-                      const SizedBox(width: AppSpacing.md),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(kostName, style: theme.textTheme.titleMedium),
-                            if (email != null)
-                              Text(email, style: theme.textTheme.bodySmall),
-                          ],
-                        ),
-                      ),
-                      const StatusBadge(
-                        label: 'Pemilik',
-                        color: AppColors.primary,
-                        dense: true,
-                      ),
-                    ],
-                  ),
-                  const Divider(height: AppSpacing.xl),
-                  _InfoRow(label: 'Pengelola', value: ownerName),
-                  const SizedBox(height: AppSpacing.sm),
-                  _InfoRow(label: 'WhatsApp', value: whatsapp),
-                  const SizedBox(height: AppSpacing.sm),
-                  _InfoRow(label: 'Alamat', value: kostAddress),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          OutlinedButton.icon(
-            style: OutlinedButton.styleFrom(
-              foregroundColor: AppColors.danger,
-              side: const BorderSide(color: AppColors.danger),
-            ),
-            onPressed: () => _confirmSignOut(context, ref),
-            icon: const Icon(Icons.logout_rounded),
-            label: const Text('Keluar dari Akun'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Future<void> _confirmSignOut(BuildContext context, WidgetRef ref) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Keluar dari KostUs?'),
-        content: const Text('Anda perlu masuk kembali untuk mengelola kost.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Batal'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Keluar'),
-          ),
-        ],
-      ),
-    );
-    if (confirmed == true) {
-      try {
-        ref.read(ownerTabIndexProvider.notifier).state = 0;
-        await ref.read(authControllerProvider).signOut();
-      } on PmsException catch (e) {
-        if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(e.message),
-              backgroundColor: AppColors.danger,
-            ),
-          );
-        }
-      }
-    }
-  }
-}
-
-class _InfoRow extends StatelessWidget {
-  const _InfoRow({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(
-          width: 96,
-          child: Text(label, style: theme.textTheme.bodySmall),
-        ),
-        Expanded(
-          child: Text(
-            value.isEmpty ? '-' : value,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ),
-      ],
     );
   }
 }
