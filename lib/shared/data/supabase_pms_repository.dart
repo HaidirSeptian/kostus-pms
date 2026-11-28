@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../core/utils/date_helper.dart';
+import '../../core/utils/network_health_monitor.dart';
 import '../models/models.dart';
 import 'pms_exception.dart';
 import 'rpc_results.dart';
@@ -56,9 +57,13 @@ class SupabasePmsRepository {
   /// Bungkus setiap panggilan Supabase: timeout + mapping error Indonesia.
   Future<T> _guard<T>(Future<T> Function() action) async {
     try {
-      return await action().timeout(_timeout);
+      final result = await action().timeout(_timeout);
+      NetworkHealthMonitor.instance.reportOnline();
+      return result;
     } catch (e) {
-      throw PmsErrorMapper.map(e);
+      final mapped = PmsErrorMapper.map(e);
+      NetworkHealthMonitor.instance.reportErrorCode(mapped.code);
+      throw mapped;
     }
   }
 

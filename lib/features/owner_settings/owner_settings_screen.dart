@@ -179,10 +179,12 @@ class OwnerSettingsScreen extends ConsumerWidget {
         ],
       ),
     );
-    if (confirmed == true) {
+    if (confirmed == true && context.mounted) {
       try {
-        ref.read(ownerTabIndexProvider.notifier).state = 0;
-        await ref.read(authControllerProvider).signOut();
+        await LoadingOverlay.run(context, () async {
+          ref.read(ownerTabIndexProvider.notifier).state = 0;
+          await ref.read(authControllerProvider).signOut();
+        }, message: 'Keluar dari akun...');
       } on PmsException catch (e) {
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(

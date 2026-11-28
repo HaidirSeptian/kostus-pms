@@ -101,14 +101,16 @@ class _FinanceReportScreenState extends ConsumerState<FinanceReportScreen> {
     );
     if (confirmed != true || !mounted) return;
     try {
-      await ref.read(pmsRepositoryProvider).deleteExpense(expense.id);
-      if (expense.receiptPath != null) {
-        try {
-          await ref
-              .read(storageServiceProvider)
-              .deletePrivateFile(expense.receiptPath!);
-        } catch (_) {}
-      }
+      await LoadingOverlay.run(context, () async {
+        await ref.read(pmsRepositoryProvider).deleteExpense(expense.id);
+        if (expense.receiptPath != null) {
+          try {
+            await ref
+                .read(storageServiceProvider)
+                .deletePrivateFile(expense.receiptPath!);
+          } catch (_) {}
+        }
+      }, message: 'Menghapus pengeluaran...');
       ref.invalidate(ownerExpensesProvider);
       if (mounted) _showSnackBar('Pengeluaran dihapus.', isError: false);
     } on PmsException catch (e) {

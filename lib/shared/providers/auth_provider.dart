@@ -266,10 +266,11 @@ class AuthController {
     await _ref.read(authContextProvider.future);
   }
 
-  /// Keluar dari akun dan bersihkan seluruh cache Signed URL privat.
+  /// Keluar dari akun dan bersihkan seluruh channel Realtime & cache Signed URL.
   Future<void> signOut() async {
     try {
       _ref.read(storageServiceProvider).clearCache();
+      await _client.removeAllChannels();
       await _client.auth.signOut();
       _ref.invalidate(authContextProvider);
     } catch (error) {

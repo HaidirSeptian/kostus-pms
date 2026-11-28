@@ -7,7 +7,16 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Kostus</string>
+	<string>KostUs</string>
+	<key>NSCameraUsageDescription</key>
+	<string>KostUs memerlukan akses kamera untuk memotret kamar, KTP penghuni, bukti transfer, nota pengeluaran, atau foto kerusakan.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>KostUs memerlukan akses galeri foto untuk memilih logo kost, gambar QRIS, foto kamar, KTP, atau bukti transfer.</string>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>https</string>
+		<string>whatsapp</string>
+	</array>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>

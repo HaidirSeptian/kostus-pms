@@ -1,11 +1,11 @@
 {
-    "name": "kostus",
-    "short_name": "kostus",
+    "name": "KostUs — Manajemen Kost Modern",
+    "short_name": "KostUs",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#F8F6F2",
     "theme_color": "#0F3D3E",
-    "description": "A new Flutter project.",
+    "description": "Aplikasi Manajemen Operasional Rumah Kost (Pemilik & Penghuni) berbasis Cloud.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

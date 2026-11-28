@@ -23,6 +23,8 @@ class ManageAnnouncementsScreen extends ConsumerStatefulWidget {
 
 class _ManageAnnouncementsScreenState
     extends ConsumerState<ManageAnnouncementsScreen> {
+  bool _isBusy = false;
+
   Future<void> _refresh() async {
     ref.invalidate(ownerAnnouncementsProvider);
     await ref.read(ownerAnnouncementsProvider.future);
@@ -170,6 +172,8 @@ class _ManageAnnouncementsScreenState
   }
 
   Future<void> _togglePin(AnnouncementModel item) async {
+    if (_isBusy) return;
+    setState(() => _isBusy = true);
     try {
       await ref
           .read(pmsRepositoryProvider)
@@ -177,10 +181,13 @@ class _ManageAnnouncementsScreenState
       ref.invalidate(ownerAnnouncementsProvider);
     } on PmsException catch (e) {
       if (mounted) _showSnackBar(e.message, isError: true);
+    } finally {
+      if (mounted) setState(() => _isBusy = false);
     }
   }
 
   Future<void> _deleteAnnouncement(AnnouncementModel item) async {
+    if (_isBusy) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -200,12 +207,15 @@ class _ManageAnnouncementsScreenState
       ),
     );
     if (confirmed != true || !mounted) return;
+    setState(() => _isBusy = true);
     try {
       await ref.read(pmsRepositoryProvider).deleteAnnouncement(item.id);
       ref.invalidate(ownerAnnouncementsProvider);
       if (mounted) _showSnackBar('Pengumuman dihapus.', isError: false);
     } on PmsException catch (e) {
       if (mounted) _showSnackBar(e.message, isError: true);
+    } finally {
+      if (mounted) setState(() => _isBusy = false);
     }
   }
 
@@ -225,8 +235,10 @@ class _ManageAnnouncementsScreenState
     final announcementsAsync = ref.watch(ownerAnnouncementsProvider);
     final theme = Theme.of(context);
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Kelola Pengumuman Kost')),
+    return LoadingOverlay(
+      isLoading: _isBusy,
+      child: Scaffold(
+        appBar: AppBar(title: const Text('Kelola Pengumuman Kost')),
       body: announcementsAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, _) => EmptyStateView.error(
@@ -359,10 +371,11 @@ class _ManageAnnouncementsScreenState
       ),
       floatingActionButton: FloatingActionButton.extended(
         heroTag: 'fab_add_announcement',
-        onPressed: () => _openAnnouncementForm(),
+        onPressed: _isBusy ? null : () => _openAnnouncementForm(),
         icon: const Icon(Icons.add_rounded),
         label: const Text('Buat Pengumuman'),
       ),
+    ),
     );
   }
 }

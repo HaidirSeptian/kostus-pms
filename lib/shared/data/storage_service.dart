@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../core/utils/network_health_monitor.dart';
 import 'pms_exception.dart';
 
 /// Nama folder standar di dalam bucket Storage KostUs.
@@ -116,6 +117,7 @@ class StorageService {
       final url = await _client.storage
           .from(privateBucket)
           .createSignedUrl(cleanPath, expiresInSeconds);
+      NetworkHealthMonitor.instance.reportOnline();
       final safetyMargin = expiresInSeconds > 600 ? 300 : expiresInSeconds ~/ 5;
       _signedUrlCache[cleanPath] = _SignedUrlCacheEntry(
         url,
@@ -123,7 +125,9 @@ class StorageService {
       );
       return url;
     } catch (e) {
-      throw PmsErrorMapper.map(e);
+      final mapped = PmsErrorMapper.map(e);
+      NetworkHealthMonitor.instance.reportErrorCode(mapped.code);
+      throw mapped;
     }
   }
 
@@ -194,8 +198,11 @@ class StorageService {
               upsert: false,
             ),
           );
+      NetworkHealthMonitor.instance.reportOnline();
     } catch (e) {
-      throw PmsErrorMapper.map(e);
+      final mapped = PmsErrorMapper.map(e);
+      NetworkHealthMonitor.instance.reportErrorCode(mapped.code);
+      throw mapped;
     }
   }
 

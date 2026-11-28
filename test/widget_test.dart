@@ -8,6 +8,7 @@ import 'package:kostus/core/theme/app_theme.dart';
 import 'package:kostus/core/utils/currency_formatter.dart';
 import 'package:kostus/core/utils/date_helper.dart';
 import 'package:kostus/core/utils/finance_report_pdf_generator.dart';
+import 'package:kostus/core/utils/network_health_monitor.dart';
 import 'package:kostus/core/utils/receipt_pdf_generator.dart';
 import 'package:kostus/core/utils/whatsapp_helper.dart';
 import 'package:kostus/features/auth/auth_gate.dart';
@@ -43,6 +44,7 @@ import 'package:kostus/main.dart';
 import 'package:kostus/shared/models/models.dart';
 import 'package:kostus/shared/providers/auth_provider.dart';
 import 'package:kostus/shared/providers/owner_providers.dart';
+import 'package:kostus/shared/providers/realtime_provider.dart';
 import 'package:kostus/shared/providers/tenant_providers.dart';
 import 'package:kostus/shared/widgets/widgets.dart';
 
@@ -82,6 +84,8 @@ void main() {
     test('WhatsAppHelper menormalisasi nomor Indonesia & menyusun URI wa.me', () {
       expect(WhatsAppHelper.normalizePhone('0812-3456-7890'), '6281234567890');
       expect(WhatsAppHelper.normalizePhone('+62 812 3456 7890'), '6281234567890');
+      expect(WhatsAppHelper.normalizePhone('+62 0812-3456-7890'), '6281234567890');
+      expect(WhatsAppHelper.normalizePhone('81234567890'), '6281234567890');
       final uri = WhatsAppHelper.buildUri('081234567890', 'Halo KostUs');
       expect(uri.host, 'wa.me');
       expect(uri.path, '/6281234567890');
@@ -997,6 +1001,82 @@ void main() {
           );
           await tester.pumpAndSettle();
         }
+      },
+    );
+
+    test('Realtime dispatcher menyegarkan provider yang tepat untuk Pemilik & Penghuni',
+        () {
+      final ownerInvalidated = <ProviderOrFamily>[];
+      for (final table in RealtimeSyncedTable.values) {
+        dispatchRealtimeTableInvalidation(
+          table: table,
+          role: UserRole.owner,
+          invalidate: ownerInvalidated.add,
+        );
+      }
+      expect(ownerInvalidated, contains(ownerRoomsProvider));
+      expect(ownerInvalidated, contains(ownerInvoicesProvider));
+      expect(ownerInvalidated, contains(ownerTicketsProvider));
+      expect(ownerInvalidated, contains(ownerAnnouncementsProvider));
+
+      final tenantInvalidated = <ProviderOrFamily>[];
+      for (final table in RealtimeSyncedTable.values) {
+        dispatchRealtimeTableInvalidation(
+          table: table,
+          role: UserRole.tenant,
+          invalidate: tenantInvalidated.add,
+        );
+      }
+      expect(tenantInvalidated, contains(tenantMyRoomProvider));
+      expect(tenantInvalidated, contains(tenantMyInvoicesProvider));
+      expect(tenantInvalidated, contains(tenantMyTicketsProvider));
+      expect(tenantInvalidated, contains(tenantAnnouncementsProvider));
+    });
+
+    testWidgets(
+      'NetworkStatusBanner menampilkan peringatan offline/timeout ramah di layar 360dp',
+      (tester) async {
+        tester.view.physicalSize = const Size(360, 800);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          NetworkHealthMonitor.instance.reportOnline();
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        await tester.pumpWidget(
+          ProviderScope(
+            key: const ValueKey('s6-network-banner'),
+            child: MaterialApp(
+              theme: AppTheme.light,
+              home: const Scaffold(
+                body: NetworkStatusBanner(
+                  child: Center(child: Text('Konten Utama')),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Koneksi internet terputus. Periksa jaringan Anda.'),
+            findsNothing);
+
+        NetworkHealthMonitor.instance.reportOffline();
+        await tester.pumpAndSettle();
+        expect(find.text('Koneksi internet terputus. Periksa jaringan Anda.'),
+            findsOneWidget);
+        expect(find.text('Coba Lagi'), findsOneWidget);
+
+        NetworkHealthMonitor.instance.reportTimeout();
+        await tester.pumpAndSettle();
+        expect(
+          find.text('Koneksi ke server lambat (timeout). Silakan coba lagi.'),
+          findsOneWidget,
+        );
+
+        NetworkHealthMonitor.instance.reportOnline();
+        await tester.pumpAndSettle();
+        expect(find.text('Koneksi internet kembali terhubung.'), findsOneWidget);
       },
     );
   });

@@ -24,7 +24,9 @@ abstract final class WhatsAppHelper {
     var digits = phone.replaceAll(RegExp(r'[^0-9]'), '');
     if (digits.isEmpty) return '';
     if (digits.startsWith('00')) digits = digits.substring(2);
-    if (digits.startsWith('0')) {
+    if (digits.startsWith('620')) {
+      digits = '62${digits.substring(3)}';
+    } else if (digits.startsWith('0')) {
       digits = '62${digits.substring(1)}';
     } else if (digits.startsWith('8')) {
       digits = '62$digits';

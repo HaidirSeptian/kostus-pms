@@ -5,6 +5,7 @@ import '../../core/theme/app_theme.dart';
 import '../../shared/data/pms_exception.dart';
 import '../../shared/providers/auth_provider.dart';
 import '../../shared/widgets/empty_state_view.dart';
+import '../../shared/widgets/network_status_banner.dart';
 import '../owner_dashboard/owner_main_shell.dart';
 import '../tenant_portal/tenant_main_shell.dart';
 import 'auth_screen.dart';
@@ -67,7 +68,7 @@ class AuthGate extends ConsumerWidget {
       data: (state) {
         switch (state.destination) {
           case AuthDestination.unauthenticated:
-            return const AuthScreen();
+            return const NetworkStatusBanner(child: AuthScreen());
           case AuthDestination.ownerNeedsOnboarding:
             return OwnerOnboardingScreen(profile: state.profile!);
           case AuthDestination.ownerReady:

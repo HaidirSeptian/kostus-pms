@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../shared/providers/owner_providers.dart';
+import '../../shared/providers/realtime_provider.dart';
+import '../../shared/widgets/network_status_banner.dart';
 import '../billing_finance/billing_screen.dart';
 import '../maintenance/owner_maintenance_screen.dart';
 import '../owner_settings/owner_settings_screen.dart';
@@ -13,6 +16,9 @@ final ownerTabIndexProvider = StateProvider<int>((ref) => 0);
 
 /// Kerangka navigasi utama Pemilik Kost dengan 5 tab:
 /// `Beranda`, `Kamar`, `Tagihan`, `Keluhan`, `Pengaturan`.
+///
+/// Mengaktifkan sinkronisasi Supabase Realtime otomatis per `kost_id` serta
+/// menampilkan banner status jaringan bila koneksi terputus / timeout.
 class OwnerMainShell extends ConsumerWidget {
   const OwnerMainShell({super.key});
 
@@ -46,6 +52,9 @@ class OwnerMainShell extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Aktifkan listener Supabase Realtime selama sesi Pemilik berlangsung.
+    ref.watch(kostRealtimeSyncProvider);
+
     final currentIndex = ref.watch(ownerTabIndexProvider).clamp(0, 4);
 
     const pages = <Widget>[
@@ -57,9 +66,12 @@ class OwnerMainShell extends ConsumerWidget {
     ];
 
     return Scaffold(
-      body: IndexedStack(
-        index: currentIndex,
-        children: pages,
+      body: NetworkStatusBanner(
+        onRetry: () => ref.read(ownerDataControllerProvider).refreshAll(),
+        child: IndexedStack(
+          index: currentIndex,
+          children: pages,
+        ),
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: currentIndex,
