@@ -5,16 +5,36 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 /// Exception tunggal untuk seluruh lapisan data KostUs dengan pesan ramah
 /// berbahasa Indonesia yang siap ditampilkan ke pengguna.
 class PmsException implements Exception {
-  const PmsException(this.message, {this.code, this.cause});
+  const PmsException(
+    this.message, {
+    this.code,
+    this.rawMessage,
+    this.cause,
+  });
 
   /// Pesan ramah pengguna (Bahasa Indonesia).
   final String message;
 
-  /// Kode error teknis (mis. kode PostgreSQL `23505`, HTTP `413`).
+  /// Kode error teknis (mis. kode PostgreSQL `23505`, `42883`, `PGRST202`).
   final String? code;
+
+  /// Pesan teknis asli dari server (mis. `PostgrestException.message`).
+  final String? rawMessage;
 
   /// Exception asli untuk keperluan logging.
   final Object? cause;
+
+  /// Pesan lengkap beserta kode & pesan asli server untuk diagnostik cepat.
+  String get diagnosticMessage {
+    final causeObj = cause;
+    if (causeObj is PostgrestException) {
+      return '$message\n[${causeObj.code ?? '-'}] ${causeObj.message}';
+    }
+    if (code != null && rawMessage != null && rawMessage != message) {
+      return '$message\n[$code] $rawMessage';
+    }
+    return message;
+  }
 
   @override
   String toString() => message;
@@ -109,9 +129,13 @@ abstract final class PmsErrorMapper {
         friendly =
             'Struktur database belum sesuai. Pastikan migrasi SQL KostUs sudah dijalankan.';
       case '42883':
+        friendly =
+            'Fungsi internal database belum diperbarui. Jalankan file SQL '
+            '002_fix_rpc_functions.sql di Supabase SQL Editor.';
       case 'PGRST202':
         friendly =
-            'Fungsi server belum tersedia. Pastikan migrasi SQL KostUs sudah dijalankan.';
+            'Fungsi server belum tersedia di skema PostgREST. Jalankan file SQL '
+            '002_fix_rpc_functions.sql di Supabase SQL Editor.';
       case 'PGRST116':
         friendly = 'Data tidak ditemukan atau Anda tidak memiliki akses.';
       case 'PGRST301':
@@ -132,7 +156,12 @@ abstract final class PmsErrorMapper {
               'Silakan coba lagi.';
         }
     }
-    return PmsException(friendly, code: code, cause: e);
+    return PmsException(
+      friendly,
+      code: code,
+      rawMessage: message,
+      cause: e,
+    );
   }
 
   static String _checkViolationMessage(String detail) {

@@ -324,7 +324,7 @@ CREATE OR REPLACE FUNCTION public.check_in_tenant(
 RETURNS JSONB
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = public, extensions
 AS $$
 DECLARE
     v_room public.rooms%ROWTYPE;
@@ -354,7 +354,7 @@ BEGIN
 
     -- Generate kode akses unik format KST-XXXX (anti tabrakan)
     LOOP
-        v_code := 'KST-' || UPPER(SUBSTRING(ENCODE(gen_random_bytes(3), 'hex') FROM 1 FOR 6));
+        v_code := 'KST-' || UPPER(SUBSTRING(REPLACE(gen_random_uuid()::TEXT, '-', '') FROM 1 FOR 6));
         EXIT WHEN NOT EXISTS (SELECT 1 FROM public.tenants WHERE invite_code = v_code);
     END LOOP;
 
@@ -479,7 +479,7 @@ CREATE OR REPLACE FUNCTION public.generate_monthly_invoices(
 RETURNS INTEGER
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = public, extensions
 AS $$
 DECLARE
     v_rec RECORD;
@@ -518,7 +518,7 @@ BEGIN
         v_due := MAKE_DATE(p_billing_year, p_billing_month, LEAST(GREATEST(v_rec.billing_day_of_month, 1), 28));
         v_inv_no := 'INV-' || p_billing_year || LPAD(p_billing_month::TEXT, 2, '0') || '-' ||
                     REGEXP_REPLACE(UPPER(v_rec.room_number), '[^A-Z0-9]', '', 'g') || '-' ||
-                    UPPER(SUBSTRING(ENCODE(gen_random_bytes(2), 'hex') FROM 1 FOR 4));
+                    UPPER(SUBSTRING(REPLACE(gen_random_uuid()::TEXT, '-', '') FROM 1 FOR 4));
 
         INSERT INTO public.invoices (
             kost_id, tenant_id, room_id, invoice_number, period_label,
@@ -803,3 +803,6 @@ BEGIN
     EXCEPTION WHEN duplicate_object THEN NULL;
     END;
 END $$;
+
+GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO authenticated;
+NOTIFY pgrst, 'reload schema';

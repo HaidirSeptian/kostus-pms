@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/currency_formatter.dart';
@@ -198,11 +199,44 @@ class _TenantCheckInScreenState extends ConsumerState<TenantCheckInScreen> {
 
       if (mounted) Navigator.of(context).pop(true);
     } on PmsException catch (e) {
-      if (mounted) _showSnackBar(e.message, isError: true);
-    } catch (_) {
+      final cause = e.cause;
+      if (cause is PostgrestException) {
+        debugPrint(
+          '[CheckIn PostgrestException] code=${cause.code} | '
+          'message=${cause.message} | details=${cause.details} | hint=${cause.hint}',
+        );
+      } else {
+        debugPrint(
+          '[CheckIn Error] code=${e.code} | message=${e.rawMessage ?? e.message}',
+        );
+      }
       if (mounted) {
-        _showSnackBar('Gagal memproses check-in. Silakan coba lagi.',
-            isError: true);
+        _showSnackBar(
+          e.diagnosticMessage,
+          isError: true,
+          duration: const Duration(seconds: 6),
+        );
+      }
+    } on PostgrestException catch (e) {
+      debugPrint(
+        '[CheckIn PostgrestException] code=${e.code} | '
+        'message=${e.message} | details=${e.details} | hint=${e.hint}',
+      );
+      if (mounted) {
+        _showSnackBar(
+          'Gagal check-in [${e.code ?? '-'}]: ${e.message}',
+          isError: true,
+          duration: const Duration(seconds: 6),
+        );
+      }
+    } catch (e) {
+      debugPrint('[CheckIn Unexpected Error] $e');
+      if (mounted) {
+        _showSnackBar(
+          'Gagal memproses check-in: $e',
+          isError: true,
+          duration: const Duration(seconds: 6),
+        );
       }
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
@@ -337,12 +371,17 @@ class _TenantCheckInScreenState extends ConsumerState<TenantCheckInScreen> {
     );
   }
 
-  void _showSnackBar(String message, {required bool isError}) {
+  void _showSnackBar(
+    String message, {
+    required bool isError,
+    Duration duration = const Duration(seconds: 4),
+  }) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
           content: Text(message),
+          duration: duration,
           backgroundColor: isError ? AppColors.danger : AppColors.success,
         ),
       );
