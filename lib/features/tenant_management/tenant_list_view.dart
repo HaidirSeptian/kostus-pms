@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/clipboard_helper.dart';
 import '../../core/utils/date_helper.dart';
 import '../../shared/data/pms_exception.dart';
 import '../../shared/models/models.dart';
@@ -202,19 +202,13 @@ class _TenantListViewState extends ConsumerState<TenantListView> {
                             ),
                           ),
                           onCopyCode: () async {
-                            await Clipboard.setData(
-                              ClipboardData(text: tenant.inviteCode),
+                            await ClipboardHelper.copyWithFeedback(
+                              context,
+                              text: tenant.inviteCode,
+                              successMessage:
+                                  'Kode ${tenant.inviteCode} disalin ke Clipboard.',
+                              fallbackTitle: 'Salin Kode Akses',
                             );
-                            if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(
-                                    'Kode ${tenant.inviteCode} disalin.',
-                                  ),
-                                  backgroundColor: AppColors.primary,
-                                ),
-                              );
-                            }
                           },
                         ),
                       );

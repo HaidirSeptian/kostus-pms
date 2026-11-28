@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:kostus/core/constants/app_env.dart';
 import 'package:kostus/core/theme/app_theme.dart';
+import 'package:kostus/core/utils/clipboard_helper.dart';
 import 'package:kostus/core/utils/currency_formatter.dart';
 import 'package:kostus/core/utils/date_helper.dart';
 import 'package:kostus/core/utils/finance_report_pdf_generator.dart';
@@ -81,16 +83,99 @@ void main() {
       expect(periods.first.label, 'Desember 2026');
     });
 
-    test('WhatsAppHelper menormalisasi nomor Indonesia & menyusun URI wa.me', () {
+    test('WhatsAppHelper menormalisasi nomor Indonesia, menyusun URI wa.me & fallback Clipboard',
+        () async {
       expect(WhatsAppHelper.normalizePhone('0812-3456-7890'), '6281234567890');
+      expect(WhatsAppHelper.normalizePhone('0896 1234 5678'), '6289612345678');
       expect(WhatsAppHelper.normalizePhone('+62 812 3456 7890'), '6281234567890');
       expect(WhatsAppHelper.normalizePhone('+62 0812-3456-7890'), '6281234567890');
+      expect(WhatsAppHelper.normalizePhone('0062 812 3456 7890'), '6281234567890');
       expect(WhatsAppHelper.normalizePhone('81234567890'), '6281234567890');
-      final uri = WhatsAppHelper.buildUri('081234567890', 'Halo KostUs');
+
+      final uri = WhatsAppHelper.buildUri('0896-1234-5678', 'Halo KostUs');
+      expect(uri.scheme, 'https');
       expect(uri.host, 'wa.me');
-      expect(uri.path, '/6281234567890');
+      expect(uri.path, '/6289612345678');
       expect(uri.queryParameters['text'], 'Halo KostUs');
+      expect(uri.toString(), 'https://wa.me/6289612345678?text=Halo%20KostUs');
     });
+
+    testWidgets(
+      'WhatsAppHelper.launchWithFeedback otomatis menyalin pesan ke Clipboard saat launchUrl diblokir',
+      (tester) async {
+        String? lastClipboardText;
+        tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          (call) async {
+            if (call.method == 'Clipboard.setData') {
+              final args = call.arguments as Map<dynamic, dynamic>;
+              lastClipboardText = args['text'] as String?;
+              return null;
+            }
+            if (call.method == 'Clipboard.getData') {
+              return <String, dynamic>{'text': lastClipboardText};
+            }
+            return null;
+          },
+        );
+        addTearDown(() {
+          tester.binding.defaultBinaryMessenger
+              .setMockMethodCallHandler(SystemChannels.platform, null);
+        });
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.light,
+            home: Scaffold(
+              body: Builder(
+                builder: (ctx) => Column(
+                  children: [
+                    ElevatedButton(
+                      onPressed: () => WhatsAppHelper.launchWithFeedback(
+                        ctx,
+                        () => WhatsAppHelper.sendInviteCode(
+                          tenantPhone: '0896-1234-5678',
+                          tenantName: 'Andi',
+                          inviteCode: 'KST-998877',
+                          roomNumber: '101',
+                          kostName: 'Kost Harmoni',
+                        ),
+                      ),
+                      child: const Text('Tes WA'),
+                    ),
+                    ElevatedButton(
+                      onPressed: () => ClipboardHelper.copyWithFeedback(
+                        ctx,
+                        text: 'KST-998877',
+                        successMessage: 'Kode berhasil disalin!',
+                      ),
+                      child: const Text('Tes Salin'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+
+        // 1. Klik Tes Salin -> tersalin ke Clipboard + SnackBar muncul
+        await tester.tap(find.text('Tes Salin'));
+        await tester.pumpAndSettle();
+        expect(lastClipboardText, 'KST-998877');
+        expect(find.text('Kode berhasil disalin!'), findsOneWidget);
+
+        // 2. Klik Tes WA (di lingkungan test tanpa url_launcher plugin,
+        //    otomatis fallback menyalin pesan lengkap ke Clipboard + SnackBar)
+        ScaffoldMessenger.of(tester.element(find.text('Tes WA')))
+            .hideCurrentSnackBar();
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Tes WA'));
+        await tester.pumpAndSettle();
+        expect(lastClipboardText, contains('KST-998877'));
+        expect(lastClipboardText, contains('KostUs'));
+        expect(find.textContaining('+6289612345678'), findsOneWidget);
+      },
+    );
   });
 
   group('Model 8 Tabel SQL & Metrik Dashboard (Tahap 1 & 3)', () {

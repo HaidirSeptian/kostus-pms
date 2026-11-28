@@ -230,7 +230,9 @@ class _EditKostProfileScreenState
                 controller: _nameController,
                 textCapitalization: TextCapitalization.words,
                 decoration: const InputDecoration(
-                  labelText: 'Nama Kost *',
+                  labelText: 'Nama Properti Kost *',
+                  helperText:
+                      'Nama properti kost yang tampil di header & kwitansi resmi KostUs',
                   prefixIcon: Icon(Icons.apartment_rounded),
                 ),
                 validator: (v) => (v?.trim().isEmpty ?? true)

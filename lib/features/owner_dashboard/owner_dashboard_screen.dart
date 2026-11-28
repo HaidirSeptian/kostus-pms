@@ -17,6 +17,7 @@ import '../../shared/providers/owner_providers.dart';
 import '../../shared/widgets/widgets.dart';
 import '../auth/splash_screen.dart';
 import '../billing_finance/invoice_detail_owner_screen.dart';
+import '../owner_settings/edit_kost_profile_screen.dart';
 import '../room_management/room_form_screen.dart';
 import '../tenant_management/tenant_check_in_screen.dart';
 import 'owner_main_shell.dart';
@@ -111,8 +112,9 @@ class _OwnerDashboardScreenState extends ConsumerState<OwnerDashboardScreen> {
       _showSnackBar('Nomor WhatsApp penghuni tidak tersedia.', isError: true);
       return;
     }
-    try {
-      await WhatsAppHelper.sendInvoiceReminder(
+    await WhatsAppHelper.launchWithFeedback(
+      context,
+      () => WhatsAppHelper.sendInvoiceReminder(
         tenantPhone: phone,
         tenantName: invoice.tenantName ?? 'Penghuni',
         roomNumber: invoice.roomNumber ?? '-',
@@ -122,10 +124,17 @@ class _OwnerDashboardScreenState extends ConsumerState<OwnerDashboardScreen> {
         kost: kost,
         lateFee: invoice.lateFee,
         invoiceNumber: invoice.invoiceNumber,
-      );
-    } on WhatsAppLaunchException catch (e) {
-      if (mounted) _showSnackBar(e.message, isError: true);
-    }
+      ),
+    );
+  }
+
+  void _openEditKostProfile(KostProfile? kost) {
+    if (kost == null) return;
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => EditKostProfileScreen(kost: kost),
+      ),
+    );
   }
 
   void _showSnackBar(String message, {required bool isError}) {
@@ -178,6 +187,8 @@ class _OwnerDashboardScreenState extends ConsumerState<OwnerDashboardScreen> {
                     ? kost!.ownerName
                     : (profile?.fullName ?? 'Pemilik Kost'),
                 periodLabel: currentMonthName,
+                onEditKost:
+                    kost == null ? null : () => _openEditKostProfile(kost),
                 onAddRoom: _openAddRoom,
                 onCheckIn: _openCheckIn,
                 onGenerateInvoices: _openGenerateMonthlyInvoicesSheet,
@@ -322,6 +333,7 @@ class _DashboardHeader extends StatelessWidget {
     required this.onAddRoom,
     required this.onCheckIn,
     required this.onGenerateInvoices,
+    this.onEditKost,
   });
 
   final KostProfile? kost;
@@ -330,6 +342,7 @@ class _DashboardHeader extends StatelessWidget {
   final VoidCallback onAddRoom;
   final VoidCallback onCheckIn;
   final VoidCallback onGenerateInvoices;
+  final VoidCallback? onEditKost;
 
   @override
   Widget build(BuildContext context) {
@@ -400,19 +413,87 @@ class _DashboardHeader extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(
                 AppSpacing.lg,
-                AppSpacing.lg,
+                AppSpacing.md,
                 AppSpacing.lg,
                 AppSpacing.xl,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  // Baris Identitas Aplikasi KostUs (membedakan jelas Nama Aplikasi vs Nama Properti Kost)
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: AppColors.accent.withValues(alpha: 0.55),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 7,
+                              height: 7,
+                              decoration: const BoxDecoration(
+                                color: AppColors.accent,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              'KostUs',
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 0.4,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Spacer(),
+                      Flexible(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.accent.withValues(alpha: 0.18),
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(
+                              color: AppColors.accent.withValues(alpha: 0.4),
+                            ),
+                          ),
+                          child: Text(
+                            periodLabel,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: AppColors.accentLight,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 10.5,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+
                   Row(
                     children: [
                       // Logo Kost dengan bingkai Champagne Gold
                       Container(
-                        width: 56,
-                        height: 56,
+                        width: 54,
+                        height: 54,
                         decoration: BoxDecoration(
                           color: AppColors.surface,
                           borderRadius: BorderRadius.circular(16),
@@ -443,11 +524,11 @@ class _DashboardHeader extends StatelessWidget {
                                   ),
                                 ),
                                 errorWidget: (context, url, error) =>
-                                    const KostUsBrandLogo(size: 56),
+                                    const KostUsBrandLogo(size: 54),
                               )
                             : const Padding(
                                 padding: EdgeInsets.all(7),
-                                child: KostUsBrandLogo(size: 42),
+                                child: KostUsBrandLogo(size: 40),
                               ),
                       ),
                       const SizedBox(width: AppSpacing.md),
@@ -455,42 +536,57 @@ class _DashboardHeader extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 2.5,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppColors.accent.withValues(alpha: 0.2),
-                                borderRadius: BorderRadius.circular(20),
-                                border: Border.all(
-                                  color:
-                                      AppColors.accent.withValues(alpha: 0.45),
-                                ),
-                              ),
-                              child: Text(
-                                periodLabel,
-                                style: theme.textTheme.labelSmall?.copyWith(
-                                  color: AppColors.accentLight,
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 10.5,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
                             Text(
-                              kost?.name ?? 'KostUs',
-                              style: theme.textTheme.titleLarge?.copyWith(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w800,
-                                fontSize: 21,
+                              'PROPERTI KOST ANDA',
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: AppColors.accentLight,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 10,
+                                letterSpacing: 0.8,
                               ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
                             ),
                             const SizedBox(height: 1),
+                            Row(
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    kost?.name ?? 'Kost Saya',
+                                    style: theme.textTheme.titleLarge?.copyWith(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 20,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                                if (onEditKost != null) ...[
+                                  const SizedBox(width: 6),
+                                  PressableScale(
+                                    pressedScale: 0.9,
+                                    onTap: onEditKost,
+                                    child: Tooltip(
+                                      message: 'Ubah Nama & Profil Kost',
+                                      child: Container(
+                                        padding: const EdgeInsets.all(4),
+                                        decoration: BoxDecoration(
+                                          color: Colors.white
+                                              .withValues(alpha: 0.14),
+                                          borderRadius:
+                                              BorderRadius.circular(8),
+                                        ),
+                                        child: const Icon(
+                                          Icons.edit_outlined,
+                                          size: 14,
+                                          color: AppColors.accentLight,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                            const SizedBox(height: 2),
                             Text(
                               'Halo, $ownerName',
                               style: theme.textTheme.bodySmall?.copyWith(

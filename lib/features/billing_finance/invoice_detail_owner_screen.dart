@@ -459,8 +459,9 @@ class _InvoiceDetailOwnerScreenState
       _showSnackBar('Nomor WhatsApp penghuni tidak ditemukan.', isError: true);
       return;
     }
-    try {
-      await WhatsAppHelper.sendInvoiceReminder(
+    await WhatsAppHelper.launchWithFeedback(
+      context,
+      () => WhatsAppHelper.sendInvoiceReminder(
         tenantPhone: phone,
         tenantName: invoice.tenantName ?? 'Penghuni',
         roomNumber: invoice.roomNumber ?? '-',
@@ -470,10 +471,8 @@ class _InvoiceDetailOwnerScreenState
         kost: kost,
         lateFee: invoice.lateFee,
         invoiceNumber: invoice.invoiceNumber,
-      );
-    } on WhatsAppLaunchException catch (e) {
-      if (mounted) _showSnackBar(e.message, isError: true);
-    }
+      ),
+    );
   }
 
   void _showSnackBar(String message, {required bool isError}) {

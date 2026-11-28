@@ -59,19 +59,14 @@ class _OwnerMaintenanceScreenState
       );
       return;
     }
-    try {
-      await WhatsAppHelper.open(
+    await WhatsAppHelper.launchWithFeedback(
+      context,
+      () => WhatsAppHelper.open(
         phone,
         'Halo Kak ${ticket.tenantName ?? ''}, mengenai laporan kerusakan '
         '"${ticket.title}" di Kamar ${ticket.roomNumber ?? '-'}, ',
-      );
-    } on WhatsAppLaunchException catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.message), backgroundColor: AppColors.danger),
-        );
-      }
-    }
+      ),
+    );
   }
 
   @override

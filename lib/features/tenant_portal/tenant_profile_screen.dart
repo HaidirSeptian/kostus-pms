@@ -20,19 +20,14 @@ class TenantProfileScreen extends ConsumerWidget {
     required String tenantName,
     String? roomNumber,
   }) async {
-    try {
-      await WhatsAppHelper.contactOwner(
+    await WhatsAppHelper.launchWithFeedback(
+      context,
+      () => WhatsAppHelper.contactOwner(
         ownerPhone: ownerPhone,
         tenantName: tenantName,
         roomNumber: roomNumber,
-      );
-    } on WhatsAppLaunchException catch (e) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.message), backgroundColor: AppColors.danger),
-        );
-      }
-    }
+      ),
+    );
   }
 
   Future<void> _confirmSignOut(BuildContext context, WidgetRef ref) async {

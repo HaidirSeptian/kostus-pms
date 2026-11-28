@@ -1,10 +1,10 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/clipboard_helper.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../core/utils/date_helper.dart';
 import '../../core/utils/receipt_pdf_generator.dart';
@@ -534,15 +534,13 @@ class _TenantInvoiceDetailScreenState
                                   ),
                                 ),
                                 onPressed: () async {
-                                  await Clipboard.setData(
-                                    ClipboardData(text: kost.bankAccountNumber),
+                                  await ClipboardHelper.copyWithFeedback(
+                                    context,
+                                    text: kost.bankAccountNumber,
+                                    successMessage:
+                                        'Nomor rekening ${kost.bankAccountNumber} disalin ke Clipboard.',
+                                    fallbackTitle: 'Salin Nomor Rekening',
                                   );
-                                  if (context.mounted) {
-                                    _showSnackBar(
-                                      'Nomor rekening disalin.',
-                                      isError: false,
-                                    );
-                                  }
                                 },
                                 icon: const Icon(Icons.copy_rounded, size: 16),
                                 label: const Text('Salin'),

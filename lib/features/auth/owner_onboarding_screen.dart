@@ -351,8 +351,10 @@ class _OwnerOnboardingScreenState extends ConsumerState<OwnerOnboardingScreen> {
             textCapitalization: TextCapitalization.words,
             textInputAction: TextInputAction.next,
             decoration: const InputDecoration(
-              labelText: 'Nama Kost *',
+              labelText: 'Nama Properti Kost *',
               hintText: 'Contoh: Kost Harmoni Residence',
+              helperText:
+                  'Nama properti kost Anda di dalam aplikasi KostUs',
               prefixIcon: Icon(Icons.apartment_rounded),
             ),
             validator: (value) {

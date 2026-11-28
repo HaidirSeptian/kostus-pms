@@ -64,15 +64,14 @@ class _TenantHomeScreenState extends ConsumerState<TenantHomeScreen> {
       _showSnackBar('Nomor WhatsApp pemilik belum diatur.', isError: true);
       return;
     }
-    try {
-      await WhatsAppHelper.contactOwner(
+    await WhatsAppHelper.launchWithFeedback(
+      context,
+      () => WhatsAppHelper.contactOwner(
         ownerPhone: phone,
         tenantName: tenancy?.fullName ?? profile?.fullName ?? 'Penghuni',
         roomNumber: tenancy?.roomNumber,
-      );
-    } on WhatsAppLaunchException catch (e) {
-      if (mounted) _showSnackBar(e.message, isError: true);
-    }
+      ),
+    );
   }
 
   void _openInvoiceDetail(InvoiceModel invoice) {
@@ -286,84 +285,126 @@ class _TenantHomeHeader extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(
                 AppSpacing.lg,
-                AppSpacing.lg,
+                AppSpacing.md,
                 AppSpacing.lg,
                 AppSpacing.xl,
               ),
-              child: Row(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    width: 52,
-                    height: 52,
-                    decoration: BoxDecoration(
-                      color: AppColors.surface,
-                      borderRadius: BorderRadius.circular(15),
-                      border: Border.all(
-                        color: AppColors.accent.withValues(alpha: 0.85),
-                        width: 1.6,
-                      ),
-                    ),
-                    clipBehavior: Clip.antiAlias,
-                    child: (logoUrl != null && logoUrl.isNotEmpty)
-                        ? CachedNetworkImage(
-                            imageUrl: logoUrl,
-                            fit: BoxFit.cover,
-                            errorWidget: (context, url, error) =>
-                                const KostUsBrandLogo(size: 52),
-                          )
-                        : const Padding(
-                            padding: EdgeInsets.all(6),
-                            child: KostUsBrandLogo(size: 40),
-                          ),
-                  ),
-                  const SizedBox(width: AppSpacing.md),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Halo, $tenantName 👋',
-                          style: theme.textTheme.titleLarge?.copyWith(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w800,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                  // Baris Identitas Aplikasi KostUs
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
                         ),
-                        const SizedBox(height: 4),
-                        Wrap(
-                          spacing: AppSpacing.sm,
-                          runSpacing: AppSpacing.xs,
-                          crossAxisAlignment: WrapCrossAlignment.center,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: AppColors.accent.withValues(alpha: 0.55),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
                           children: [
-                            Text(
-                              kost?.name ?? 'KostUs',
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: Colors.white.withValues(alpha: 0.85),
+                            Container(
+                              width: 7,
+                              height: 7,
+                              decoration: const BoxDecoration(
+                                color: AppColors.accent,
+                                shape: BoxShape.circle,
                               ),
                             ),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 9,
-                                vertical: 2.5,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppColors.accent,
-                                borderRadius:
-                                    BorderRadius.circular(AppSpacing.radiusXl),
-                              ),
-                              child: Text(
-                                'Kamar $roomNumber',
-                                style: theme.textTheme.labelSmall?.copyWith(
-                                  color: AppColors.primaryDark,
-                                  fontWeight: FontWeight.w800,
-                                ),
+                            const SizedBox(width: 6),
+                            Text(
+                              'KostUs',
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 0.4,
                               ),
                             ),
                           ],
                         ),
-                      ],
-                    ),
+                      ),
+                      const Spacer(),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.accent,
+                          borderRadius:
+                              BorderRadius.circular(AppSpacing.radiusXl),
+                        ),
+                        child: Text(
+                          'Kamar $roomNumber',
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: AppColors.primaryDark,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  Row(
+                    children: [
+                      Container(
+                        width: 52,
+                        height: 52,
+                        decoration: BoxDecoration(
+                          color: AppColors.surface,
+                          borderRadius: BorderRadius.circular(15),
+                          border: Border.all(
+                            color: AppColors.accent.withValues(alpha: 0.85),
+                            width: 1.6,
+                          ),
+                        ),
+                        clipBehavior: Clip.antiAlias,
+                        child: (logoUrl != null && logoUrl.isNotEmpty)
+                            ? CachedNetworkImage(
+                                imageUrl: logoUrl,
+                                fit: BoxFit.cover,
+                                errorWidget: (context, url, error) =>
+                                    const KostUsBrandLogo(size: 52),
+                              )
+                            : const Padding(
+                                padding: EdgeInsets.all(6),
+                                child: KostUsBrandLogo(size: 40),
+                              ),
+                      ),
+                      const SizedBox(width: AppSpacing.md),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Halo, $tenantName 👋',
+                              style: theme.textTheme.titleLarge?.copyWith(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w800,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              kost?.name ?? 'Kost Saya',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: Colors.white.withValues(alpha: 0.85),
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),

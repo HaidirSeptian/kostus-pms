@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/clipboard_helper.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../core/utils/date_helper.dart';
 import '../../core/utils/whatsapp_helper.dart';
@@ -42,35 +42,35 @@ class _TenantDetailScreenState extends ConsumerState<TenantDetailScreen> {
   }
 
   Future<void> _copyInviteCode(String code) async {
-    await Clipboard.setData(ClipboardData(text: code));
-    if (mounted) {
-      _showSnackBar('Kode akses $code disalin.', isError: false);
-    }
+    await ClipboardHelper.copyWithFeedback(
+      context,
+      text: code,
+      successMessage: 'Kode akses $code disalin ke Clipboard.',
+      fallbackTitle: 'Salin Kode Akses',
+    );
   }
 
   Future<void> _sendInviteCodeWa(TenantModel tenant, String kostName) async {
-    try {
-      await WhatsAppHelper.sendInviteCode(
+    await WhatsAppHelper.launchWithFeedback(
+      context,
+      () => WhatsAppHelper.sendInviteCode(
         tenantPhone: tenant.phone,
         tenantName: tenant.fullName,
         inviteCode: tenant.inviteCode,
         roomNumber: tenant.roomNumber,
         kostName: kostName,
-      );
-    } on WhatsAppLaunchException catch (e) {
-      if (mounted) _showSnackBar(e.message, isError: true);
-    }
+      ),
+    );
   }
 
   Future<void> _chatTenantWa(TenantModel tenant) async {
-    try {
-      await WhatsAppHelper.open(
+    await WhatsAppHelper.launchWithFeedback(
+      context,
+      () => WhatsAppHelper.open(
         tenant.phone,
         'Halo Kak ${tenant.fullName}, ',
-      );
-    } on WhatsAppLaunchException catch (e) {
-      if (mounted) _showSnackBar(e.message, isError: true);
-    }
+      ),
+    );
   }
 
   Future<void> _confirmCheckOut(TenantModel tenant) async {

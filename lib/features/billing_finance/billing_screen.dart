@@ -71,8 +71,9 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
       _showSnackBar('Nomor WhatsApp penghuni belum tercatat.', isError: true);
       return;
     }
-    try {
-      await WhatsAppHelper.sendInvoiceReminder(
+    await WhatsAppHelper.launchWithFeedback(
+      context,
+      () => WhatsAppHelper.sendInvoiceReminder(
         tenantPhone: phone,
         tenantName: invoice.tenantName ?? 'Penghuni',
         roomNumber: invoice.roomNumber ?? '-',
@@ -82,10 +83,8 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
         kost: kost,
         lateFee: invoice.lateFee,
         invoiceNumber: invoice.invoiceNumber,
-      );
-    } on WhatsAppLaunchException catch (e) {
-      if (mounted) _showSnackBar(e.message, isError: true);
-    }
+      ),
+    );
   }
 
   void _openFinanceReport() {

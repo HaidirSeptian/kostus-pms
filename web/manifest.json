@@ -3,7 +3,7 @@
     "short_name": "KostUs",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#F8F6F2",
+    "background_color": "#F4F1EA",
     "theme_color": "#0F3D3E",
     "description": "Aplikasi Manajemen Operasional Rumah Kost (Pemilik & Penghuni) berbasis Cloud.",
     "orientation": "portrait-primary",

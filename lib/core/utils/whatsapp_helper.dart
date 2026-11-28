@@ -1,10 +1,14 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../shared/models/kost_profile.dart';
+import '../theme/app_theme.dart';
+import 'clipboard_helper.dart';
 import 'currency_formatter.dart';
 import 'date_helper.dart';
 
-/// Dilempar ketika WhatsApp tidak dapat dibuka.
+/// Dilempar ketika nomor tujuan WhatsApp tidak valid.
 class WhatsAppLaunchException implements Exception {
   const WhatsAppLaunchException(this.message);
   final String message;
@@ -13,17 +17,49 @@ class WhatsAppLaunchException implements Exception {
   String toString() => message;
 }
 
-/// Utilitas integrasi WhatsApp melalui tautan `https://wa.me/...`.
+/// Status hasil pemanggilan pembuka WhatsApp lintas platform.
+enum WhatsAppLaunchOutcome {
+  /// Berhasil membuka aplikasi WhatsApp / tab baru `wa.me`.
+  launched,
+
+  /// Pembukaan URL eksternal diblokir (mis. di dalam iframe/preview browser
+  /// atau perangkat tanpa WA), sehingga isi pesan disalin ke Clipboard.
+  copiedToClipboard,
+}
+
+/// Detail hasil peluncuran WhatsApp.
+class WhatsAppLaunchResult {
+  const WhatsAppLaunchResult({
+    required this.outcome,
+    required this.normalizedPhone,
+    required this.uri,
+    this.copiedText,
+    this.clipboardSucceeded = true,
+  });
+
+  final WhatsAppLaunchOutcome outcome;
+  final String normalizedPhone;
+  final Uri uri;
+  final String? copiedText;
+  final bool clipboardSucceeded;
+
+  bool get wasCopiedFallback =>
+      outcome == WhatsAppLaunchOutcome.copiedToClipboard;
+}
+
+/// Utilitas integrasi WhatsApp melalui tautan resmi `https://wa.me/<nomor>?text=<pesan_encoded>`.
 abstract final class WhatsAppHelper {
-  /// Normalisasi nomor telepon Indonesia ke format internasional tanpa `+`:
-  /// - `0812-3456-7890` → `6281234567890`
-  /// - `+62 812 3456 7890` → `6281234567890`
-  /// - `812345678` → `62812345678`
-  /// - `6281234567890` → tetap.
+  /// Normalisasi nomor telepon Indonesia secara otomatis:
+  /// - Menghapus seluruh spasi, tanda hubung, titik, tanda kurung, `+`, dan
+  ///   karakter tak terlihat (zero-width / bidi marks dari hasil copy-paste).
+  /// - Mengubah awalan `0` menjadi `62` (contoh: `0896-1234-5678` -> `6289612345678`).
+  /// - Menangani `+62 0896...` -> `62896...`, `00628...` -> `628...`, dan `896...` -> `62896...`.
   static String normalizePhone(String phone) {
     var digits = phone.replaceAll(RegExp(r'[^0-9]'), '');
     if (digits.isEmpty) return '';
-    if (digits.startsWith('00')) digits = digits.substring(2);
+    while (digits.startsWith('00')) {
+      digits = digits.substring(2);
+    }
     if (digits.startsWith('620')) {
       digits = '62${digits.substring(3)}';
     } else if (digits.startsWith('0')) {
@@ -34,44 +70,144 @@ abstract final class WhatsAppHelper {
     return digits;
   }
 
-  /// Validasi sederhana: nomor Indonesia hasil normalisasi 10–15 digit.
+  /// Validasi nomor WA/HP: hasil normalisasi berupa 10–15 digit angka.
   static bool isValidPhone(String phone) {
     final normalized = normalizePhone(phone);
     return normalized.length >= 10 && normalized.length <= 15;
   }
 
-  /// Bangun URI `https://wa.me/<nomor>?text=<pesan>`.
+  /// Bangun URI `https://wa.me/<nomor>?text=<pesan_encoded>` dengan
+  /// RFC-3986 percent-encoding (`Uri.encodeComponent`) agar aman di APK
+  /// Android maupun browser Web.
   static Uri buildUri(String phone, [String? message]) {
     final normalized = normalizePhone(phone);
-    return Uri.https(
-      'wa.me',
-      '/$normalized',
-      (message == null || message.isEmpty) ? null : {'text': message},
-    );
+    if (message == null || message.isEmpty) {
+      return Uri.parse('https://wa.me/$normalized');
+    }
+    final encodedText = Uri.encodeComponent(message);
+    return Uri.parse('https://wa.me/$normalized?text=$encodedText');
   }
 
-  /// Buka WhatsApp dengan pesan siap kirim.
+  /// Buka WhatsApp dengan pesan siap kirim:
+  /// - Mobile (Android/iOS): `launchUrl(uri, mode: LaunchMode.externalApplication)`
+  /// - Web: `launchUrl(uri, webOnlyWindowName: '_blank')`
   ///
-  /// Melempar [WhatsAppLaunchException] dengan pesan Bahasa Indonesia jika
-  /// nomor tidak valid atau WhatsApp gagal dibuka.
-  static Future<void> open(String phone, [String? message]) async {
-    if (!isValidPhone(phone)) {
+  /// Jika gagal dibuka (misalnya diblokir iframe/popup blocker), otomatis
+  /// menyalin isi pesan WA ke Clipboard dan mengembalikan status fallback
+  /// [WhatsAppLaunchOutcome.copiedToClipboard] agar UI dapat memberi tahu
+  /// pengguna lewat SnackBar.
+  static Future<WhatsAppLaunchResult> open(
+    String phone, [
+    String? message,
+  ]) async {
+    final normalized = normalizePhone(phone);
+    if (normalized.length < 10 || normalized.length > 15) {
       throw const WhatsAppLaunchException(
-        'Nomor WhatsApp tidak valid. Periksa kembali nomor tujuan.',
+        'Nomor WhatsApp tidak valid. Pastikan nomor aktif (contoh: 089612345678).',
       );
     }
-    final uri = buildUri(phone, message);
-    bool launched;
+
+    final uri = buildUri(normalized, message);
+    var launched = false;
     try {
-      launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (kIsWeb) {
+        launched = await launchUrl(
+          uri,
+          webOnlyWindowName: '_blank',
+        );
+      } else {
+        launched = await launchUrl(
+          uri,
+          mode: LaunchMode.externalApplication,
+        );
+      }
     } catch (_) {
       launched = false;
     }
-    if (!launched) {
-      throw const WhatsAppLaunchException(
-        'Tidak dapat membuka WhatsApp. Pastikan WhatsApp atau browser '
-        'tersedia di perangkat Anda.',
+
+    if (launched) {
+      return WhatsAppLaunchResult(
+        outcome: WhatsAppLaunchOutcome.launched,
+        normalizedPhone: normalized,
+        uri: uri,
       );
+    }
+
+    // Fallback otomatis: salin isi pesan WA (atau tautan wa.me jika pesan kosong) ke Clipboard.
+    final fallbackText = (message != null && message.trim().isNotEmpty)
+        ? message
+        : uri.toString();
+    final copiedOk = await ClipboardHelper.copyText(fallbackText);
+    return WhatsAppLaunchResult(
+      outcome: WhatsAppLaunchOutcome.copiedToClipboard,
+      normalizedPhone: normalized,
+      uri: uri,
+      copiedText: fallbackText,
+      clipboardSucceeded: copiedOk,
+    );
+  }
+
+  /// Menjalankan aksi pembuka WhatsApp sekaligus menampilkan SnackBar otomatis
+  /// apabila nomor tidak valid atau apabila URL diblokir sehingga pesan disalin
+  /// ke Clipboard.
+  static Future<WhatsAppLaunchResult?> launchWithFeedback(
+    BuildContext context,
+    Future<WhatsAppLaunchResult> Function() action,
+  ) async {
+    try {
+      final result = await action();
+      if (!context.mounted) return result;
+
+      if (result.wasCopiedFallback) {
+        final copyMsg =
+            'WhatsApp tidak dapat dibuka langsung di layar ini. '
+            'Pesan WA untuk +${result.normalizedPhone} telah otomatis disalin '
+            'ke Clipboard — silakan tempel di WhatsApp.';
+        if (result.clipboardSucceeded) {
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(
+              SnackBar(
+                behavior: SnackBarBehavior.floating,
+                duration: const Duration(seconds: 6),
+                backgroundColor: AppColors.primaryDark,
+                content: Row(
+                  children: [
+                    const Icon(
+                      Icons.content_copy_rounded,
+                      color: AppColors.accentLight,
+                      size: 18,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(child: Text(copyMsg)),
+                  ],
+                ),
+              ),
+            );
+        } else {
+          await ClipboardHelper.showManualCopyDialog(
+            context,
+            title: 'Pesan WhatsApp Siap Kirim',
+            subtitle:
+                'Browser memblokir pembukaan tab otomatis. Salin pesan berikut '
+                'untuk dikirim ke +${result.normalizedPhone}:',
+            text: result.copiedText ?? result.uri.toString(),
+          );
+        }
+      }
+      return result;
+    } on WhatsAppLaunchException catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text(e.message),
+              backgroundColor: AppColors.danger,
+            ),
+          );
+      }
+      return null;
     }
   }
 
@@ -106,13 +242,19 @@ abstract final class WhatsAppHelper {
     buffer
       ..writeln('🏠 Kamar: $roomNumber')
       ..writeln('📅 Periode: $periodLabel')
-      ..writeln('⏰ Jatuh Tempo: ${DateHelper.formatMedium(dueDate)}'
-          ' (${countdown.longLabel})');
+      ..writeln(
+        '⏰ Jatuh Tempo: ${DateHelper.formatMedium(dueDate)}'
+        ' (${countdown.longLabel})',
+      );
     if (lateFee > 0) {
-      buffer.writeln('⚠️ Denda Keterlambatan: ${CurrencyFormatter.format(lateFee)}');
+      buffer.writeln(
+        '⚠️ Denda Keterlambatan: ${CurrencyFormatter.format(lateFee)}',
+      );
     }
     buffer
-      ..writeln('💰 *Total yang harus dibayar: ${CurrencyFormatter.format(amountDue)}*')
+      ..writeln(
+        '💰 *Total yang harus dibayar: ${CurrencyFormatter.format(amountDue)}*',
+      )
       ..writeln();
 
     if (kost.hasBankInfo) {
@@ -137,7 +279,7 @@ abstract final class WhatsAppHelper {
     return buffer.toString();
   }
 
-  /// Pesan berisi kode akses penghuni untuk klaim akun di aplikasi.
+  /// Pesan berisi kode akses penghuni untuk klaim akun di aplikasi KostUs.
   static String buildInviteCodeMessage({
     required String tenantName,
     required String inviteCode,
@@ -147,11 +289,11 @@ abstract final class WhatsAppHelper {
     return 'Halo Kak *${tenantName.trim()}* 👋\n\n'
         'Selamat datang di *$kostName*! Anda telah terdaftar sebagai penghuni '
         'Kamar *$roomNumber*.\n\n'
-        'Silakan unduh aplikasi *KostUs*, daftar sebagai *Penghuni Kost*, lalu '
+        'Silakan buka aplikasi *KostUs*, daftar sebagai *Penghuni Kost*, lalu '
         'masukkan kode akses berikut untuk menghubungkan akun Anda:\n\n'
         '🔑 *$inviteCode*\n\n'
-        'Melalui aplikasi, Anda dapat melihat tagihan, mengunggah bukti '
-        'pembayaran, mengunduh kwitansi, dan melaporkan kerusakan kamar.\n\n'
+        'Melalui aplikasi KostUs, Anda dapat melihat tagihan, mengunggah bukti '
+        'pembayaran, mengunduh kwitansi resmi, dan melaporkan kerusakan kamar.\n\n'
         'Mohon jaga kerahasiaan kode ini. Terima kasih 🙏';
   }
 
@@ -175,7 +317,7 @@ abstract final class WhatsAppHelper {
   // ---------------------------------------------------------------------------
 
   /// Kirim pengingat tagihan sopan ke WhatsApp penghuni.
-  static Future<void> sendInvoiceReminder({
+  static Future<WhatsAppLaunchResult> sendInvoiceReminder({
     required String tenantPhone,
     required String tenantName,
     required String roomNumber,
@@ -202,7 +344,7 @@ abstract final class WhatsAppHelper {
   }
 
   /// Kirim kode akses (`KST-XXXXXX`) ke WhatsApp penghuni baru.
-  static Future<void> sendInviteCode({
+  static Future<WhatsAppLaunchResult> sendInviteCode({
     required String tenantPhone,
     required String tenantName,
     required String inviteCode,
@@ -221,7 +363,7 @@ abstract final class WhatsAppHelper {
   }
 
   /// Penghuni menghubungi pemilik kost via WhatsApp.
-  static Future<void> contactOwner({
+  static Future<WhatsAppLaunchResult> contactOwner({
     required String ownerPhone,
     required String tenantName,
     String? roomNumber,

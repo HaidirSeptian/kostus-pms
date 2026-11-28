@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/clipboard_helper.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../core/utils/date_helper.dart';
 import '../../core/utils/whatsapp_helper.dart';
@@ -250,122 +251,175 @@ class _TenantCheckInScreenState extends ConsumerState<TenantCheckInScreen> {
     required String roomNumber,
     required String kostName,
   }) {
+    var codeCopied = false;
+    String? dialogFeedback;
+
     return showDialog<void>(
       context: context,
       barrierDismissible: false,
       builder: (dialogCtx) {
-        final theme = Theme.of(dialogCtx);
-        return AlertDialog(
-          icon: const Icon(
-            Icons.check_circle_rounded,
-            color: AppColors.success,
-            size: 48,
-          ),
-          title: const Text('Check-In Berhasil!'),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  '$tenantName kini tercatat menghuni Kamar $roomNumber.',
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodyMedium,
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                Container(
-                  padding: const EdgeInsets.all(AppSpacing.lg),
-                  decoration: BoxDecoration(
-                    color: AppColors.tint(AppColors.primary, 0.08),
-                    borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-                    border: Border.all(
-                      color: AppColors.accent,
-                      width: 1.5,
+        return StatefulBuilder(
+          builder: (ctx, setDialogState) {
+            final theme = Theme.of(ctx);
+            return AlertDialog(
+              icon: const Icon(
+                Icons.check_circle_rounded,
+                color: AppColors.success,
+                size: 48,
+              ),
+              title: const Text('Check-In Berhasil!'),
+              content: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      '$tenantName kini tercatat menghuni Kamar $roomNumber.',
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodyMedium,
                     ),
-                  ),
-                  child: Column(
-                    children: [
-                      Text(
-                        'KODE AKSES PENGHUNI',
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: AppColors.textSecondary,
-                          letterSpacing: 1.2,
-                          fontWeight: FontWeight.w700,
+                    const SizedBox(height: AppSpacing.lg),
+                    Container(
+                      padding: const EdgeInsets.all(AppSpacing.lg),
+                      decoration: BoxDecoration(
+                        color: AppColors.tint(AppColors.primary, 0.08),
+                        borderRadius:
+                            BorderRadius.circular(AppSpacing.radiusMd),
+                        border: Border.all(
+                          color: AppColors.accent,
+                          width: 1.5,
                         ),
                       ),
-                      const SizedBox(height: 6),
-                      SelectableText(
-                        inviteCode,
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.headlineSmall?.copyWith(
-                          color: AppColors.primary,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 2.2,
+                      child: Column(
+                        children: [
+                          Text(
+                            'KODE AKSES PENGHUNI',
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: AppColors.textSecondary,
+                              letterSpacing: 1.2,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          SelectableText(
+                            inviteCode,
+                            textAlign: TextAlign.center,
+                            style: theme.textTheme.headlineSmall?.copyWith(
+                              color: AppColors.primary,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 2.2,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    Text(
+                      'Bagikan kode ini ke penghuni agar mereka dapat menghubungkan '
+                      'akun di aplikasi KostUs.',
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodySmall,
+                    ),
+                    if (dialogFeedback != null) ...[
+                      const SizedBox(height: AppSpacing.md),
+                      Container(
+                        padding: const EdgeInsets.all(AppSpacing.md),
+                        decoration: BoxDecoration(
+                          color: AppColors.tint(AppColors.success, 0.12),
+                          borderRadius:
+                              BorderRadius.circular(AppSpacing.radiusSm),
+                          border: Border.all(
+                            color: AppColors.success.withValues(alpha: 0.35),
+                          ),
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Icon(
+                              Icons.check_circle_rounded,
+                              size: 18,
+                              color: AppColors.success,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                dialogFeedback!,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: AppColors.text,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ],
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  'Bagikan kode ini ke penghuni agar mereka dapat menghubungkan '
-                  'akun di aplikasi KostUs.',
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodySmall,
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                OutlinedButton.icon(
-                  onPressed: () async {
-                    await Clipboard.setData(ClipboardData(text: inviteCode));
-                    if (dialogCtx.mounted) {
-                      ScaffoldMessenger.of(dialogCtx).showSnackBar(
-                        SnackBar(
-                          content: Text('Kode $inviteCode disalin ke papan klip.'),
-                          backgroundColor: AppColors.primary,
-                        ),
-                      );
-                    }
-                  },
-                  icon: const Icon(Icons.copy_rounded, size: 18),
-                  label: const Text('Salin Kode'),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                FilledButton.icon(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.success,
-                  ),
-                  onPressed: () async {
-                    try {
-                      await WhatsAppHelper.sendInviteCode(
-                        tenantPhone: tenantPhone,
-                        tenantName: tenantName,
-                        inviteCode: inviteCode,
-                        roomNumber: roomNumber,
-                        kostName: kostName,
-                      );
-                    } on WhatsAppLaunchException catch (e) {
-                      if (dialogCtx.mounted) {
-                        ScaffoldMessenger.of(dialogCtx).showSnackBar(
-                          SnackBar(
-                            content: Text(e.message),
-                            backgroundColor: AppColors.danger,
+                    const SizedBox(height: AppSpacing.lg),
+                    OutlinedButton.icon(
+                      onPressed: () async {
+                        final ok = await ClipboardHelper.copyWithFeedback(
+                          ctx,
+                          text: inviteCode,
+                          successMessage:
+                              'Kode $inviteCode disalin ke Clipboard.',
+                          fallbackTitle: 'Salin Kode Akses',
+                        );
+                        if (ctx.mounted && ok) {
+                          setDialogState(() {
+                            codeCopied = true;
+                            dialogFeedback =
+                                'Kode akses $inviteCode berhasil disalin ke Clipboard.';
+                          });
+                        }
+                      },
+                      icon: Icon(
+                        codeCopied ? Icons.check_rounded : Icons.copy_rounded,
+                        size: 18,
+                      ),
+                      label: Text(
+                        codeCopied ? 'Kode Tersalin!' : 'Salin Kode',
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.success,
+                      ),
+                      onPressed: () async {
+                        final res = await WhatsAppHelper.launchWithFeedback(
+                          ctx,
+                          () => WhatsAppHelper.sendInviteCode(
+                            tenantPhone: tenantPhone,
+                            tenantName: tenantName,
+                            inviteCode: inviteCode,
+                            roomNumber: roomNumber,
+                            kostName: kostName,
                           ),
                         );
-                      }
-                    }
-                  },
-                  icon: const Icon(Icons.chat_rounded, size: 18),
-                  label: const Text('Kirim Kode ke WhatsApp Penghuni'),
+                        if (ctx.mounted && res != null) {
+                          setDialogState(() {
+                            dialogFeedback = res.wasCopiedFallback
+                                ? 'Pembuka WA diblokir pratinjau. Pesan WA lengkap '
+                                    '(tujuan +${res.normalizedPhone}) sudah otomatis '
+                                    'disalin ke Clipboard — silakan tempel di WhatsApp.'
+                                : 'Membuka WhatsApp ke nomor +${res.normalizedPhone}...';
+                          });
+                        }
+                      },
+                      icon: const Icon(Icons.chat_rounded, size: 18),
+                      label: const Text('Kirim Kode ke WhatsApp Penghuni'),
+                    ),
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(ctx).pop(),
+                  child: const Text('Selesai'),
                 ),
               ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogCtx).pop(),
-              child: const Text('Selesai'),
-            ),
-          ],
+            );
+          },
         );
       },
     );

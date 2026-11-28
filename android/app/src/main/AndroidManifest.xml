@@ -32,8 +32,8 @@
             android:value="2" />
     </application>
 
-    <!-- Visibilitas paket & skema URL (Android 11+ / API 30+) untuk WhatsApp (wa.me),
-         browser HTTPS, kamera image_picker, dan ProcessText -->
+    <!-- Visibilitas paket & skema URL (Android 11+ / API 30+) untuk WhatsApp (wa.me & whatsapp://),
+         browser HTTPS/HTTP, telepon, kamera image_picker, dan ProcessText -->
     <queries>
         <package android:name="com.whatsapp" />
         <package android:name="com.whatsapp.w4b" />
@@ -45,7 +45,21 @@
         </intent>
         <intent>
             <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="http" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.BROWSABLE" />
             <data android:scheme="whatsapp" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="whatsapp" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="tel" />
         </intent>
         <intent>
             <action android:name="android.media.action.IMAGE_CAPTURE" />
