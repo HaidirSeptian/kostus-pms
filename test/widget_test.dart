@@ -104,6 +104,7 @@ void main() {
       'WhatsAppHelper.launchWithFeedback otomatis menyalin pesan ke Clipboard saat launchUrl diblokir',
       (tester) async {
         String? lastClipboardText;
+        WhatsAppHelper.debugLaunchOverride = (uri) async => false;
         tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
           SystemChannels.platform,
           (call) async {
@@ -119,6 +120,7 @@ void main() {
           },
         );
         addTearDown(() {
+          WhatsAppHelper.debugLaunchOverride = null;
           tester.binding.defaultBinaryMessenger
               .setMockMethodCallHandler(SystemChannels.platform, null);
         });
@@ -160,16 +162,20 @@ void main() {
 
         // 1. Klik Tes Salin -> tersalin ke Clipboard + SnackBar muncul
         await tester.tap(find.text('Tes Salin'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
         await tester.pumpAndSettle();
         expect(lastClipboardText, 'KST-998877');
         expect(find.text('Kode berhasil disalin!'), findsOneWidget);
 
-        // 2. Klik Tes WA (di lingkungan test tanpa url_launcher plugin,
-        //    otomatis fallback menyalin pesan lengkap ke Clipboard + SnackBar)
+        // 2. Klik Tes WA (launchUrl diblokir -> otomatis fallback menyalin pesan
+        //    lengkap ke Clipboard + SnackBar)
         ScaffoldMessenger.of(tester.element(find.text('Tes WA')))
-            .hideCurrentSnackBar();
-        await tester.pumpAndSettle();
+            .removeCurrentSnackBar();
+        await tester.pump();
         await tester.tap(find.text('Tes WA'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
         await tester.pumpAndSettle();
         expect(lastClipboardText, contains('KST-998877'));
         expect(lastClipboardText, contains('KostUs'));
@@ -318,6 +324,14 @@ void main() {
 
   group('Widget Reusable, Autentikasi & Modul Operasional Pemilik (Tahap 1–3)', () {
     final now = DateTime(2026, 11, 28);
+
+    setUp(() {
+      DateHelper.clock = () => now;
+    });
+
+    tearDown(() {
+      DateHelper.clock = DateTime.now;
+    });
     final ownerProfile = UserProfile(
       id: 'owner-1',
       role: UserRole.owner,

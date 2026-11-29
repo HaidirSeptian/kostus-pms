@@ -239,8 +239,13 @@ class _FinanceReportScreenState extends ConsumerState<FinanceReportScreen> {
                                 children: [
                                   Expanded(
                                     child: ChoiceChip(
+                                      showCheckmark: false,
                                       label: const Center(
-                                          child: Text('Per Bulan')),
+                                        child: FittedBox(
+                                          fit: BoxFit.scaleDown,
+                                          child: Text('Per Bulan'),
+                                        ),
+                                      ),
                                       selected: _selectedPeriod != null,
                                       onSelected: (_) => setState(
                                         () => _selectedPeriod =
@@ -251,8 +256,13 @@ class _FinanceReportScreenState extends ConsumerState<FinanceReportScreen> {
                                   const SizedBox(width: AppSpacing.sm),
                                   Expanded(
                                     child: ChoiceChip(
+                                      showCheckmark: false,
                                       label: const Center(
-                                          child: Text('Keseluruhan')),
+                                        child: FittedBox(
+                                          fit: BoxFit.scaleDown,
+                                          child: Text('Keseluruhan'),
+                                        ),
+                                      ),
                                       selected: _selectedPeriod == null,
                                       onSelected: (_) => setState(
                                         () => _selectedPeriod = null,
@@ -583,11 +593,18 @@ class _ExpenseTileCard extends StatelessWidget {
             Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Text(
-                  '-${CurrencyFormatter.format(expense.amount)}',
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    color: AppColors.danger,
-                    fontWeight: FontWeight.w800,
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 118),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: Text(
+                      '-${CurrencyFormatter.format(expense.amount)}',
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        color: AppColors.danger,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                   ),
                 ),
                 IconButton(

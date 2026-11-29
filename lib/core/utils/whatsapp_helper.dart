@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show kIsWeb, visibleForTesting;
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -49,6 +49,11 @@ class WhatsAppLaunchResult {
 
 /// Utilitas integrasi WhatsApp melalui tautan resmi `https://wa.me/<nomor>?text=<pesan_encoded>`.
 abstract final class WhatsAppHelper {
+  /// Override opsional khusus pengujian unit/widget untuk mensimulasikan
+  /// keberhasilan atau pemblokiran `launchUrl` secara deterministik di semua OS.
+  @visibleForTesting
+  static Future<bool> Function(Uri uri)? debugLaunchOverride;
+
   /// Normalisasi nomor telepon Indonesia secara otomatis:
   /// - Menghapus seluruh spasi, tanda hubung, titik, tanda kurung, `+`, dan
   ///   karakter tak terlihat (zero-width / bidi marks dari hasil copy-paste).
@@ -110,7 +115,9 @@ abstract final class WhatsAppHelper {
     final uri = buildUri(normalized, message);
     var launched = false;
     try {
-      if (kIsWeb) {
+      if (debugLaunchOverride != null) {
+        launched = await debugLaunchOverride!(uri);
+      } else if (kIsWeb) {
         launched = await launchUrl(
           uri,
           webOnlyWindowName: '_blank',

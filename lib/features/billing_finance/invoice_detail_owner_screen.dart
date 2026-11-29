@@ -724,13 +724,21 @@ class _InvoiceDetailOwnerScreenState
                               ),
                             ),
                           ),
-                          Text(
-                            CurrencyFormatter.format(invoice.remainingAmount),
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              color: invoice.remainingAmount == 0
-                                  ? AppColors.success
-                                  : AppColors.primary,
-                              fontWeight: FontWeight.w800,
+                          const SizedBox(width: AppSpacing.sm),
+                          Flexible(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerRight,
+                              child: Text(
+                                CurrencyFormatter.format(
+                                    invoice.remainingAmount),
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  color: invoice.remainingAmount == 0
+                                      ? AppColors.success
+                                      : AppColors.primary,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
                             ),
                           ),
                         ],

@@ -77,32 +77,35 @@ class StatusBadge extends StatelessWidget {
     return Semantics(
       label: 'Status: $label',
       excludeSemantics: true,
-      child: Container(
-        padding: EdgeInsets.symmetric(
-          horizontal: dense ? 8 : 10,
-          vertical: dense ? 3 : 5,
-        ),
-        decoration: BoxDecoration(
-          color: AppColors.tint(color),
-          borderRadius: BorderRadius.circular(AppSpacing.radiusXl),
-          border: Border.all(color: AppColors.tint(color, 0.25)),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (icon != null) ...[
-              Icon(icon, size: dense ? 12 : 14, color: color),
-              SizedBox(width: dense ? 3 : 4),
-            ],
-            Flexible(
-              child: Text(
-                label,
-                style: textStyle,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 176),
+        child: Container(
+          padding: EdgeInsets.symmetric(
+            horizontal: dense ? 8 : 10,
+            vertical: dense ? 3 : 5,
+          ),
+          decoration: BoxDecoration(
+            color: AppColors.tint(color),
+            borderRadius: BorderRadius.circular(AppSpacing.radiusXl),
+            border: Border.all(color: AppColors.tint(color, 0.25)),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (icon != null) ...[
+                Icon(icon, size: dense ? 12 : 14, color: color),
+                SizedBox(width: dense ? 3 : 4),
+              ],
+              Flexible(
+                child: Text(
+                  label,
+                  style: textStyle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

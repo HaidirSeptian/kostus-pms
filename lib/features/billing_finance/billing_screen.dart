@@ -484,26 +484,33 @@ class _OwnerInvoiceCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: AppSpacing.sm),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Text(
-                        CurrencyFormatter.format(invoice.totalAmount),
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          color: AppColors.primary,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      if (invoice.isPartial)
-                        Text(
-                          'Sisa ${CurrencyFormatter.format(invoice.remainingAmount)}',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: AppColors.info,
-                            fontWeight: FontWeight.w700,
-                            fontSize: 11.5,
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 132),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.topRight,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text(
+                            CurrencyFormatter.format(invoice.totalAmount),
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              color: AppColors.primary,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
-                        ),
-                    ],
+                          if (invoice.isPartial)
+                            Text(
+                              'Sisa ${CurrencyFormatter.format(invoice.remainingAmount)}',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: AppColors.info,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 11.5,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
                   ),
                 ],
               ),

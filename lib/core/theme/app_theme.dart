@@ -124,43 +124,70 @@ abstract final class AppTheme {
       shadow: Color(0x140F172A),
     );
 
-    final baseText = GoogleFonts.interTextTheme(
-      ThemeData.light().textTheme,
-    ).apply(bodyColor: AppColors.text, displayColor: AppColors.text);
+    // Gunakan GoogleFonts saat runtime fetching diizinkan (APK/iOS/Web), dan
+    // gunakan metrik bawaan Flutter secara bersih saat pengujian unit/widget
+    // (`allowRuntimeFetching == false`) agar tidak melempar exception aset font.
+    final useGoogleFonts = GoogleFonts.config.allowRuntimeFetching;
+    final rawBaseText = ThemeData.light().textTheme;
+    final baseText = (useGoogleFonts
+            ? GoogleFonts.interTextTheme(rawBaseText)
+            : rawBaseText)
+        .apply(bodyColor: AppColors.text, displayColor: AppColors.text);
 
     const tabular = [FontFeature.tabularFigures()];
 
+    TextStyle displayStyle(
+      TextStyle? base, {
+      required double fontSize,
+      required FontWeight fontWeight,
+      required double letterSpacing,
+      List<FontFeature>? fontFeatures,
+    }) {
+      final fallback = (base ?? const TextStyle()).copyWith(
+        fontSize: fontSize,
+        fontWeight: fontWeight,
+        letterSpacing: letterSpacing,
+        color: AppColors.text,
+        fontFeatures: fontFeatures,
+      );
+      if (!useGoogleFonts) return fallback;
+      return GoogleFonts.dmSans(
+        textStyle: fallback,
+        fontSize: fontSize,
+        fontWeight: fontWeight,
+        letterSpacing: letterSpacing,
+        color: AppColors.text,
+        fontFeatures: fontFeatures,
+      );
+    }
+
     final textTheme = baseText.copyWith(
-      headlineLarge: GoogleFonts.dmSans(
-        textStyle: baseText.headlineLarge,
+      headlineLarge: displayStyle(
+        baseText.headlineLarge,
         fontSize: 28,
         fontWeight: FontWeight.w700,
         letterSpacing: -0.5,
-        color: AppColors.text,
         fontFeatures: tabular,
       ),
-      headlineMedium: GoogleFonts.dmSans(
-        textStyle: baseText.headlineMedium,
+      headlineMedium: displayStyle(
+        baseText.headlineMedium,
         fontSize: 24,
         fontWeight: FontWeight.w700,
         letterSpacing: -0.4,
-        color: AppColors.text,
         fontFeatures: tabular,
       ),
-      headlineSmall: GoogleFonts.dmSans(
-        textStyle: baseText.headlineSmall,
+      headlineSmall: displayStyle(
+        baseText.headlineSmall,
         fontSize: 20,
         fontWeight: FontWeight.w700,
         letterSpacing: -0.3,
-        color: AppColors.text,
         fontFeatures: tabular,
       ),
-      titleLarge: GoogleFonts.dmSans(
-        textStyle: baseText.titleLarge,
+      titleLarge: displayStyle(
+        baseText.titleLarge,
         fontSize: 18.5,
         fontWeight: FontWeight.w700,
         letterSpacing: -0.25,
-        color: AppColors.text,
       ),
       titleMedium: baseText.titleMedium?.copyWith(
         fontSize: 15.5,

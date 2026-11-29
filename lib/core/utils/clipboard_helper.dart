@@ -13,9 +13,7 @@ abstract final class ClipboardHelper {
   static Future<bool> copyText(String text) async {
     try {
       await Clipboard.setData(ClipboardData(text: text));
-      try {
-        await HapticFeedback.lightImpact();
-      } catch (_) {}
+      HapticFeedback.lightImpact().catchError((_) {});
       return true;
     } catch (_) {
       return false;
