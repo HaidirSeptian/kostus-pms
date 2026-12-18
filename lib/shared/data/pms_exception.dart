@@ -129,8 +129,40 @@ abstract final class PmsErrorMapper {
       case '22003':
         friendly = 'Nominal terlalu besar untuk disimpan.';
       case '42501':
-        friendly =
-            'Akses ditolak. Anda tidak memiliki izin untuk melakukan tindakan ini.';
+        if (detail.contains('permission denied for') ||
+            detail.contains('grant ')) {
+          friendly =
+              'Izin akses tabel database belum aktif (42501). Jalankan file SQL '
+              '002_fix_rpc_functions.sql di Supabase SQL Editor lalu coba lagi.';
+        } else {
+          friendly =
+              'Akses ditolak. Anda tidak memiliki izin untuk melakukan tindakan ini.';
+        }
+      case '401':
+      case '403':
+        if (detail.contains('jwt') ||
+            detail.contains('bad_jwt') ||
+            detail.contains('token') ||
+            detail.contains('session') ||
+            detail.contains('expired')) {
+          friendly =
+              'Sesi login Anda tidak valid atau berasal dari proyek lama. '
+              'Klik Keluar & Masuk Ulang.';
+        } else if (detail.contains('api key') || detail.contains('apikey')) {
+          friendly =
+              'Kunci API Supabase ditolak server (kode $code). '
+              'Periksa konfigurasi URL & kunci di app_env.dart.';
+        } else if (detail.contains('permission denied') ||
+            detail.contains('row-level security')) {
+          friendly =
+              'Izin akses database ditolak (kode $code). Jalankan file SQL '
+              '002_fix_rpc_functions.sql di Supabase SQL Editor atau masuk ulang.';
+        } else {
+          friendly =
+              'Permintaan ditolak oleh server (kode $code). Kemungkinan sesi '
+              'berasal dari proyek lama, izin tabel belum dijalankan, atau akses '
+              'diblokir server.';
+        }
       case '42P01':
       case '42703':
         friendly =
@@ -152,7 +184,11 @@ abstract final class PmsErrorMapper {
       case '40P01':
         friendly = 'Server sedang sibuk memproses data yang sama. Silakan coba lagi.';
       default:
-        if (detail.contains('row-level security')) {
+        if (detail.contains('permission denied')) {
+          friendly =
+              'Izin akses tabel database belum aktif. Jalankan file SQL '
+              '002_fix_rpc_functions.sql di Supabase SQL Editor.';
+        } else if (detail.contains('row-level security')) {
           friendly =
               'Akses ditolak. Anda tidak memiliki izin untuk mengubah data ini.';
         } else if (detail.contains('jwt')) {
@@ -163,10 +199,14 @@ abstract final class PmsErrorMapper {
               'Silakan coba lagi.';
         }
     }
+    final rawParts = <String>[
+      if (message.trim().isNotEmpty) message.trim(),
+      if (e.hint != null && e.hint!.trim().isNotEmpty) e.hint!.trim(),
+    ];
     return PmsException(
       friendly,
       code: code,
-      rawMessage: message,
+      rawMessage: rawParts.isEmpty ? null : rawParts.join(' • '),
       cause: e,
     );
   }
@@ -262,8 +302,10 @@ abstract final class PmsErrorMapper {
         text.contains('over_email_send_rate_limit') ||
         e.statusCode == '429') {
       friendly = 'Terlalu banyak percobaan. Silakan tunggu beberapa saat.';
-    } else if (text.contains('jwt') || text.contains('session')) {
-      friendly = 'Sesi Anda telah berakhir. Silakan masuk kembali.';
+    } else if (text.contains('jwt') ||
+        text.contains('bad_jwt') ||
+        text.contains('session')) {
+      friendly = 'Sesi Anda telah berakhir atau tidak valid. Silakan masuk kembali.';
     } else {
       final tag = (e.code ?? e.statusCode ?? '').trim();
       friendly = tag.isEmpty

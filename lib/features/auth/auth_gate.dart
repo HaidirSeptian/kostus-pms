@@ -34,10 +34,19 @@ class AuthGate extends ConsumerWidget {
         final isConnectionIssue =
             mapped.code == 'timeout' || mapped.code == 'network';
         final host = Uri.tryParse(AppEnv.supabaseUrl)?.host ?? AppEnv.supabaseUrl;
-        final message = isConnectionIssue
-            ? '${mapped.message}\n\nServer: $host\n'
+        final rawText = (mapped.rawMessage ?? '').trim();
+        final detailParts = <String>[
+          mapped.message,
+          if (isConnectionIssue)
+            'Server: $host\n'
                 'Pastikan jaringan internet aktif dan proyek Supabase masih berjalan (tidak paused/terhapus).'
-            : mapped.message;
+          else if ((mapped.code ?? '').isNotEmpty || rawText.isNotEmpty)
+            'Server ($host): ${[
+              if ((mapped.code ?? '').isNotEmpty) 'kode ${mapped.code}',
+              if (rawText.isNotEmpty && rawText != mapped.message) rawText,
+            ].join(' — ')}',
+        ];
+        final message = detailParts.join('\n\n');
         return Scaffold(
           body: SafeArea(
             child: Center(

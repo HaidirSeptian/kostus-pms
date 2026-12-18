@@ -119,6 +119,36 @@ void main() {
         ),
       );
       expect(triggerErr.message, contains('001_kostus_pms_schema.sql'));
+
+      final grantErr = PmsErrorMapper.map(
+        const PostgrestException(
+          code: '42501',
+          message: 'permission denied for table user_profiles',
+          hint: 'GRANT SELECT ON public.user_profiles TO authenticated;',
+        ),
+      );
+      expect(grantErr.code, '42501');
+      expect(grantErr.message, contains('002_fix_rpc_functions.sql'));
+      expect(grantErr.rawMessage, contains('permission denied for table user_profiles'));
+
+      final http403Err = PmsErrorMapper.map(
+        const PostgrestException(
+          code: '403',
+          message: 'Forbidden',
+        ),
+      );
+      expect(http403Err.code, '403');
+      expect(http403Err.message, contains('kode 403'));
+      expect(http403Err.rawMessage, 'Forbidden');
+
+      final badJwtErr = PmsErrorMapper.map(
+        const AuthApiException(
+          'invalid JWT: signature is invalid',
+          code: 'bad_jwt',
+          statusCode: '403',
+        ),
+      );
+      expect(badJwtErr.message, contains('Sesi Anda telah berakhir'));
     });
 
     testWidgets(

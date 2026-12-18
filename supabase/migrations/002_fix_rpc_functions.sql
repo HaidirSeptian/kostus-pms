@@ -374,6 +374,9 @@ BEGIN
 END;
 $$;
 
--- Izin eksekusi untuk pengguna terautentikasi & reload cache PostgREST
+-- Izin schema, tabel, sequence, & eksekusi RPC untuk pengguna terautentikasi + reload cache PostgREST
+GRANT USAGE ON SCHEMA public TO anon, authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO authenticated;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO authenticated;
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO authenticated;
 NOTIFY pgrst, 'reload schema';
