@@ -4,8 +4,8 @@
 /// 1. `--dart-define` saat run/build (jika diisi tidak kosong):
 ///    ```bash
 ///    flutter build apk --release \
-///      --dart-define=SUPABASE_URL=https://puzonkdqmscjofshgimn.supabase.co \
-///      --dart-define=SUPABASE_ANON_KEY=sb_publishable_Zzz0NlVhbkvucd0S35JVrA_7qUA52e4
+///      --dart-define=SUPABASE_URL=https://osaqpaxnreyqrboeegdk.supabase.co \
+///      --dart-define=SUPABASE_ANON_KEY=sb_publishable_4-mATRvvEaz3FA4aVZWzgg_rsmMF877
 ///    ```
 /// 2. Konstanta fallback [_devSupabaseUrl] dan [_devSupabaseAnonKey] di bawah.
 abstract final class AppEnv {
@@ -16,9 +16,9 @@ abstract final class AppEnv {
   // Catatan: Gunakan Project URL dasar (tanpa `/rest/v1/`) karena SDK Supabase
   // otomatis menambahkan `/auth/v1`, `/rest/v1`, `/storage/v1`, & `/realtime/v1`.
   static const String _devSupabaseUrl =
-      'https://puzonkdqmscjofshgimn.supabase.co';
+      'https://osaqpaxnreyqrboeegdk.supabase.co';
   static const String _devSupabaseAnonKey =
-      'sb_publishable_Zzz0NlVhbkvucd0S35JVrA_7qUA52e4';
+      'sb_publishable_4-mATRvvEaz3FA4aVZWzgg_rsmMF877';
 
   static const String _envSupabaseUrl = String.fromEnvironment('SUPABASE_URL');
   static const String _envSupabaseAnonKey =
