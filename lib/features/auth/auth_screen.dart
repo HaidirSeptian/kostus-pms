@@ -93,8 +93,18 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
         );
       }
     } on PmsException catch (e) {
-      if (mounted) _showSnackBar(e.message, isError: true);
-    } catch (_) {
+      debugPrint(
+        '[AuthError] code=${e.code} | msg=${e.message} | raw=${e.rawMessage} | cause=${e.cause}',
+      );
+      if (mounted) {
+        _showSnackBar(
+          e.message,
+          isError: true,
+          duration: const Duration(seconds: 6),
+        );
+      }
+    } catch (e) {
+      debugPrint('[AuthUnexpectedError] $e');
       if (mounted) {
         _showSnackBar(
           'Gagal memproses permintaan. Silakan coba lagi.',
@@ -239,12 +249,17 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     resetEmailController.dispose();
   }
 
-  void _showSnackBar(String message, {required bool isError}) {
+  void _showSnackBar(
+    String message, {
+    required bool isError,
+    Duration duration = const Duration(seconds: 4),
+  }) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
           content: Text(message),
+          duration: duration,
           backgroundColor: isError ? AppColors.danger : AppColors.success,
         ),
       );

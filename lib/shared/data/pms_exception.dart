@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../core/constants/app_env.dart';
+
 /// Exception tunggal untuk seluruh lapisan data KostUs dengan pesan ramah
 /// berbahasa Indonesia yang siap ditampilkan ke pengguna.
 class PmsException implements Exception {
@@ -75,16 +77,21 @@ abstract final class PmsErrorMapper {
     );
   }
 
-  static bool _isNetworkError(Object error) {
-    final text = '${error.runtimeType} $error'.toLowerCase();
+  static bool _isNetworkError(Object error) =>
+      _isNetworkErrorText('${error.runtimeType} $error');
+
+  static bool _isNetworkErrorText(String raw) {
+    final text = raw.toLowerCase();
     return text.contains('socketexception') ||
         text.contains('clientexception') ||
         text.contains('failed host lookup') ||
         text.contains('connection refused') ||
+        text.contains('connection reset') ||
         text.contains('connection closed') ||
         text.contains('network is unreachable') ||
         text.contains('xmlhttprequest error') ||
-        text.contains('failed to fetch');
+        text.contains('failed to fetch') ||
+        text.contains('err_name_not_resolved');
   }
 
   /// Mapping kode error PostgreSQL / PostgREST.
@@ -204,25 +211,71 @@ abstract final class PmsErrorMapper {
 
   /// Mapping error Supabase Auth.
   static PmsException fromAuth(AuthException e) {
-    final text = '${e.code ?? ''} ${e.message}'.toLowerCase();
+    final text = '${e.code ?? ''} ${e.statusCode ?? ''} ${e.message}'.toLowerCase();
+    final host = Uri.tryParse(AppEnv.supabaseUrl)?.host ?? AppEnv.supabaseUrl;
     String friendly;
-    if (text.contains('invalid login') || text.contains('invalid_credentials')) {
+    var mappedCode = e.code ?? e.statusCode;
+
+    if (e is AuthRetryableFetchException || _isNetworkErrorText(text)) {
+      if (text.contains('database error saving new user')) {
+        friendly =
+            'Server gagal menyimpan profil pengguna baru. Pastikan migrasi SQL '
+            '001_kostus_pms_schema.sql sudah dijalankan di Supabase.';
+        mappedCode ??= 'db_trigger_error';
+      } else if (text.contains('timeout') || text.contains('timed out')) {
+        friendly =
+            'Koneksi ke server Supabase ($host) terlalu lama. Periksa jaringan '
+            'internet atau status proyek Supabase Anda.';
+        mappedCode = 'timeout';
+      } else {
+        friendly =
+            'Tidak dapat terhubung ke server Supabase ($host). Pastikan koneksi '
+            'internet aktif dan proyek Supabase belum terhapus/jeda.';
+        mappedCode = 'network';
+      }
+    } else if (text.contains('invalid login') ||
+        text.contains('invalid_credentials')) {
       friendly = 'Email atau kata sandi salah.';
-    } else if (text.contains('email not confirmed') || text.contains('email_not_confirmed')) {
+    } else if (text.contains('email not confirmed') ||
+        text.contains('email_not_confirmed')) {
       friendly = 'Email belum dikonfirmasi. Silakan cek kotak masuk email Anda.';
-    } else if (text.contains('already registered') || text.contains('user_already_exists')) {
+    } else if (text.contains('already registered') ||
+        text.contains('user_already_exists')) {
       friendly = 'Email sudah terdaftar. Silakan masuk atau gunakan email lain.';
+    } else if (text.contains('email_address_invalid') ||
+        text.contains('unable to validate email')) {
+      friendly = 'Format alamat email tidak valid atau ditolak server.';
+    } else if (text.contains('signup_disabled') ||
+        text.contains('signups not allowed')) {
+      friendly =
+          'Pendaftaran akun baru sedang dinonaktifkan di pengaturan Supabase Auth.';
+    } else if (text.contains('database error saving new user') ||
+        text.contains('unexpected_failure')) {
+      friendly =
+          'Server gagal membuat profil akun baru. Pastikan migrasi SQL '
+          '001_kostus_pms_schema.sql sudah dijalankan di Supabase.';
     } else if (text.contains('password') && text.contains('6')) {
       friendly = 'Kata sandi minimal 6 karakter.';
     } else if (text.contains('weak_password')) {
       friendly = 'Kata sandi terlalu lemah. Gunakan kombinasi huruf dan angka.';
-    } else if (text.contains('rate limit') || text.contains('over_email_send_rate_limit')) {
+    } else if (text.contains('rate limit') ||
+        text.contains('over_email_send_rate_limit') ||
+        e.statusCode == '429') {
       friendly = 'Terlalu banyak percobaan. Silakan tunggu beberapa saat.';
     } else if (text.contains('jwt') || text.contains('session')) {
       friendly = 'Sesi Anda telah berakhir. Silakan masuk kembali.';
     } else {
-      friendly = 'Autentikasi gagal. Silakan coba lagi.';
+      final tag = (e.code ?? e.statusCode ?? '').trim();
+      friendly = tag.isEmpty
+          ? 'Autentikasi gagal. Silakan coba lagi.'
+          : 'Autentikasi gagal ($tag). Silakan coba lagi.';
     }
-    return PmsException(friendly, code: e.code ?? e.statusCode, cause: e);
+
+    return PmsException(
+      friendly,
+      code: mappedCode,
+      rawMessage: e.message,
+      cause: e,
+    );
   }
 }

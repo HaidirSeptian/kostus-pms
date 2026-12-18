@@ -180,16 +180,20 @@ class AuthController {
 
   SupabaseClient get _client => _ref.read(supabaseClientProvider);
 
+  static const Duration _authTimeout = Duration(seconds: 20);
+
   /// Masuk menggunakan email dan kata sandi.
   Future<void> signIn({
     required String email,
     required String password,
   }) async {
     try {
-      await _client.auth.signInWithPassword(
-        email: email.trim(),
-        password: password,
-      );
+      await _client.auth
+          .signInWithPassword(
+            email: email.trim(),
+            password: password,
+          )
+          .timeout(_authTimeout);
       _ref.invalidate(authContextProvider);
     } catch (error) {
       throw PmsErrorMapper.map(error);
@@ -209,15 +213,17 @@ class AuthController {
   }) async {
     try {
       final cleanEmail = email.trim();
-      final response = await _client.auth.signUp(
-        email: cleanEmail,
-        password: password,
-        data: {
-          'role': role.value,
-          'full_name': fullName.trim(),
-          'phone': phone.trim(),
-        },
-      );
+      final response = await _client.auth
+          .signUp(
+            email: cleanEmail,
+            password: password,
+            data: {
+              'role': role.value,
+              'full_name': fullName.trim(),
+              'phone': phone.trim(),
+            },
+          )
+          .timeout(_authTimeout);
 
       // Pada Supabase, jika email sudah terdaftar dan proteksi enumerasi aktif,
       // daftar identities bisa kosong.
@@ -245,7 +251,9 @@ class AuthController {
   /// Kirim tautan atur ulang kata sandi ke email pengguna.
   Future<void> sendPasswordResetEmail(String email) async {
     try {
-      await _client.auth.resetPasswordForEmail(email.trim());
+      await _client.auth
+          .resetPasswordForEmail(email.trim())
+          .timeout(_authTimeout);
     } catch (error) {
       throw PmsErrorMapper.map(error);
     }
@@ -254,7 +262,9 @@ class AuthController {
   /// Perbarui kata sandi akun yang sedang masuk (digunakan di Pengaturan).
   Future<void> updatePassword(String newPassword) async {
     try {
-      await _client.auth.updateUser(UserAttributes(password: newPassword));
+      await _client.auth
+          .updateUser(UserAttributes(password: newPassword))
+          .timeout(_authTimeout);
     } catch (error) {
       throw PmsErrorMapper.map(error);
     }
@@ -267,14 +277,20 @@ class AuthController {
   }
 
   /// Keluar dari akun dan bersihkan seluruh channel Realtime & cache Signed URL.
+  /// Tetap menghapus sesi lokal meskipun server sedang tidak dapat dijangkau.
   Future<void> signOut() async {
+    _ref.read(storageServiceProvider).clearCache();
     try {
-      _ref.read(storageServiceProvider).clearCache();
-      await _client.removeAllChannels();
-      await _client.auth.signOut();
-      _ref.invalidate(authContextProvider);
+      await _client.removeAllChannels().timeout(const Duration(seconds: 3));
+    } catch (_) {}
+    try {
+      await _client.auth
+          .signOut(scope: SignOutScope.local)
+          .timeout(const Duration(seconds: 5));
     } catch (error) {
       throw PmsErrorMapper.map(error);
+    } finally {
+      _ref.invalidate(authContextProvider);
     }
   }
 }

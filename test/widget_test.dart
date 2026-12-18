@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:kostus/core/constants/app_env.dart';
 import 'package:kostus/core/theme/app_theme.dart';
 import 'package:kostus/core/utils/clipboard_helper.dart';
@@ -13,6 +14,7 @@ import 'package:kostus/core/utils/finance_report_pdf_generator.dart';
 import 'package:kostus/core/utils/network_health_monitor.dart';
 import 'package:kostus/core/utils/receipt_pdf_generator.dart';
 import 'package:kostus/core/utils/whatsapp_helper.dart';
+import 'package:kostus/shared/data/pms_exception.dart';
 import 'package:kostus/features/auth/auth_gate.dart';
 import 'package:kostus/features/auth/auth_screen.dart';
 import 'package:kostus/features/auth/owner_onboarding_screen.dart';
@@ -98,6 +100,25 @@ void main() {
       expect(uri.path, '/6289612345678');
       expect(uri.queryParameters['text'], 'Halo KostUs');
       expect(uri.toString(), 'https://wa.me/6289612345678?text=Halo%20KostUs');
+    });
+
+    test('PmsErrorMapper memetakan error jaringan Auth & trigger database dengan jelas',
+        () {
+      final netErr = PmsErrorMapper.map(
+        AuthRetryableFetchException(
+          message: 'ClientException: Failed to fetch, uri=https://example.supabase.co/auth/v1/signup',
+        ),
+      );
+      expect(netErr.code, 'network');
+      expect(netErr.message, contains('Tidak dapat terhubung ke server Supabase'));
+
+      final triggerErr = PmsErrorMapper.map(
+        AuthRetryableFetchException(
+          message: '{"code":"unexpected_failure","message":"Database error saving new user"}',
+          statusCode: '500',
+        ),
+      );
+      expect(triggerErr.message, contains('001_kostus_pms_schema.sql'));
     });
 
     testWidgets(

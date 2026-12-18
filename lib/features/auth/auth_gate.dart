@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/constants/app_env.dart';
 import '../../core/theme/app_theme.dart';
 import '../../shared/data/pms_exception.dart';
 import '../../shared/providers/auth_provider.dart';
@@ -29,9 +30,14 @@ class AuthGate extends ConsumerWidget {
     return authAsync.when(
       loading: () => const SplashScreen(),
       error: (error, _) {
-        final message = error is PmsException
-            ? error.message
-            : PmsErrorMapper.map(error).message;
+        final mapped = error is PmsException ? error : PmsErrorMapper.map(error);
+        final isConnectionIssue =
+            mapped.code == 'timeout' || mapped.code == 'network';
+        final host = Uri.tryParse(AppEnv.supabaseUrl)?.host ?? AppEnv.supabaseUrl;
+        final message = isConnectionIssue
+            ? '${mapped.message}\n\nServer: $host\n'
+                'Pastikan jaringan internet aktif dan proyek Supabase masih berjalan (tidak paused/terhapus).'
+            : mapped.message;
         return Scaffold(
           body: SafeArea(
             child: Center(
